@@ -2,6 +2,8 @@ server:
   port: 8080
 
 spring:
+  profiles:
+    active: real-password
   application:
     name: tong-agent
   data:
@@ -23,6 +25,8 @@ mybatis:
 agent:
     base-url: http://127.0.0.1:11434/v1
     model: qwen2.5:7b
+weather:
+  api-key: ${application-real-password.weather.api-key}
 logging:
   level:
     com.agent.tongagent: debug

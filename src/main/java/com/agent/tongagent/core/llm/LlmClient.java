@@ -20,7 +20,7 @@ import java.util.List;
 public class LlmClient {
     @Autowired
     private AgentProperties agentProperties;
-    // 用于给模型发送消息,然后拿取模型回复的内容
+    // 用于给模型发送消息,然后拿取模型回复的文本内容
     public String chat(List<AgentMessage> messages) {
 //        参数配置
         String model = agentProperties.getModel();
@@ -68,7 +68,7 @@ public class LlmClient {
         }
     }
     /*
-        * 调用 LLM 模型,并携带工具调用
+        * 调用 LLM 模型,并携带工具调用，最后返回模型回复的消息
         * @param messages
         * @return
         * */
@@ -133,7 +133,9 @@ public class LlmClient {
             }
             AgentMessage agentGiveUserMessage = new AgentMessage(role, content);
             agentGiveUserMessage.setToolCalls(toolCalls);
+
             return agentGiveUserMessage;
+
         } catch (Exception e) {
             log.error("调用 LLM 失败", e);
             throw new RuntimeException("调用 LLM 失败: " + e.getMessage(), e);

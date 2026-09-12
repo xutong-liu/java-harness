@@ -1,0 +1,46 @@
+package com.agent.tongagent.core.agent;
+
+import com.agent.tongagent.core.llm.LlmClient;
+import com.agent.tongagent.core.model.AgentMessage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+@Component
+@Slf4j
+public class AgentExecutor {
+    @Autowired
+    private LlmClient llmClient;
+//    React循环，直到没有工具调用
+    public String run(List<AgentMessage> sumMessages,List<Map<String, Object>> tools) {
+        int round = 0;
+        int maxRound = 10;//最大循环次数
+        while (round++<maxRound){
+            // 拿取模型回复
+            AgentMessage response = llmClient.chatWithTool(sumMessages,tools);
+            if(response.getToolCalls()==null || response.getToolCalls().isEmpty()){
+                return response.getContent();
+            }
+            //把消息添加到sumMessages
+            sumMessages.add(response);
+            // 拿取工具调用结果
+            for (AgentMessage.ToolCall toolCall : response.getToolCalls()) {
+                // 执行工具调用
+                String toolResult = executeTool(toolCall);
+                sumMessages.add(AgentMessage.tool(toolResult,toolCall.getId()));
+            }
+            log.info("第 {} 轮，模型要求调用 {} 个工具", round, response.getToolCalls().size());
+        }
+        throw new RuntimeException("超过最大轮数 " + maxRound);
+    }
+    // 执行工具调用
+    private String executeTool(AgentMessage.ToolCall call) {
+        if ("get_weather".equals(call.getName())) {
+            return "洛阳今天晴，气温22℃";
+        }
+        return "未知工具: " + call.getName();
+    }
+}
