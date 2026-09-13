@@ -36,7 +36,8 @@ public class LlmClient {
         requestBody.put("max_tokens", maxTokens);
         requestBody.put("stream", stream);
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
-        log.info("请求体: {}", requestBodyJson);
+        String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
+        log.info("请求体: {}", jsonStr);
 //        发送请求
         try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
                 .header("Content-Type", "application/json")
@@ -49,7 +50,8 @@ public class LlmClient {
                 throw new RuntimeException("HTTP " + response.getStatus() + " : " + response.body());
             }
             //   解析响应体
-            log.info("响应: {}", response.body());
+            String jsonStr1 = JSONUtil.formatJsonStr(response.body());
+            log.info("响应: {}", jsonStr1);
             JSONObject json = JSONUtil.parseObj(response.body());
             //   解析 choices 字段
             JSONArray choices = json.getJSONArray("choices");
@@ -88,8 +90,10 @@ public class LlmClient {
         requestBody.put("stream", stream);
         requestBody.put("tools", tools);
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
-        log.info("请求体: {}", requestBodyJson);
-//        发送请求
+        // 美化一下请求体,方便查看
+        String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
+        log.info("请求体: {}", jsonStr);
+        // 发送请求
         try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
                 .header("Content-Type", "application/json")
                 .charset(StandardCharsets.UTF_8)
@@ -97,11 +101,15 @@ public class LlmClient {
                 .timeout(120000)
                 .execute())
         {
+            // 查看是否响应成功
             if (!response.isOk()) {
                 throw new RuntimeException("HTTP " + response.getStatus() + " : " + response.body());
             }
-            //   解析响应体
-            log.info("响应: {}", response.body());
+            //   成功则解析响应体
+            // 美化一下响应体,方便查看
+            String jsonStr1 = JSONUtil.formatJsonStr(response.body());
+            log.info("响应: {}", jsonStr1);
+            // 把响应体转换为 JSONObject 对象,方便使用api解析字段
             JSONObject json = JSONUtil.parseObj(response.body());
             //   解析 choices 字段
             JSONArray choices = json.getJSONArray("choices");
@@ -133,7 +141,6 @@ public class LlmClient {
             }
             AgentMessage agentGiveUserMessage = new AgentMessage(role, content);
             agentGiveUserMessage.setToolCalls(toolCalls);
-
             return agentGiveUserMessage;
 
         } catch (Exception e) {
