@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @Slf4j
@@ -74,7 +75,7 @@ public class LlmClient {
         * @param messages
         * @return
         * */
-    public AgentMessage chatWithTool(List<AgentMessage> messages, Object tools){
+    public AgentMessage chatWithTool(List<AgentMessage> messages, List<Map<String, Object>> tools){
 //        参数配置
         String model = agentProperties.getModel();
         String baseUrl = agentProperties.getBaseUrl();
@@ -89,6 +90,11 @@ public class LlmClient {
         requestBody.put("max_tokens", maxTokens);
         requestBody.put("stream", stream);
         requestBody.put("tools", tools);
+//        Schema 格式化响应，让模型严格按照 Schema 格式返回响应
+//        if (responseFormat != null) {
+//            requestBody.put("response_format", responseFormat);
+//        }
+
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
         // 美化一下请求体,方便查看
         String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);

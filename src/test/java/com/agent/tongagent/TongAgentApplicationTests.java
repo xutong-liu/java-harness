@@ -10,10 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Scanner;
+import java.util.*;
 
 @SpringBootTest
 @Slf4j
@@ -22,7 +19,24 @@ class TongAgentApplicationTests {
     private ToolScanner  toolScanner;
     @Test
     void contextLoads() {
-        toolScanner.scan();
+        Map<String,Object> requestBody = new LinkedHashMap<>();
+        String fmtJson = """
+    {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "test",
+        "schema": {
+          "type": "object",
+          "properties": { "answer": { "type": "string" } },
+          "required": ["answer"]
+        }
+      }
+    }
+    """;
+        requestBody.put("response_format", JSONUtil.parseObj(fmtJson));
+        Object object = requestBody.get("response_format");
+        String fmtJsonStr = JSONUtil.formatJsonStr(JSONUtil.toJsonStr(object));
+        log.info(fmtJsonStr);
     }
 
 }

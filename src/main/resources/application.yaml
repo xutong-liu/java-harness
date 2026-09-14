@@ -23,8 +23,8 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 agent:
-    base-url: http://127.0.0.1:11434/v1
-    model: qwen2.5:7b
+    base-url: http://127.0.0.1:1234/v1
+    model: qwen2.5-7b-instruct
 weather:
   api-key: ${application-real-password.weather.api-key}
 logging:

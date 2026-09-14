@@ -1,5 +1,6 @@
 package com.agent.tongagent.Service;
 
+import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.Util.getWeatherUtil;
 import com.agent.tongagent.core.tool.ToolInvoker;
 import jakarta.annotation.PostConstruct;
@@ -9,7 +10,9 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 
 @Service
@@ -50,4 +53,29 @@ public class TravelAgentService {
     public void registerTools(){
         toolInvoker.register("getWeatherInfo", args -> getWeatherUtil.getWeatherInfo(args.getStr("city")));
     }
+    /*
+        * Schema 格式化响应，让模型严格按照 Schema 格式返回响应
+        * @param
+        * @return
+        * */
+    public Map<String,Object> getResponseFormat(){
+        Map<String,Object> requestBody = new LinkedHashMap<>();
+        String fmtJson = """
+    {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "test",
+        "schema": {
+          "type": "object",
+          "properties": { "answer": { "type": "string" } },
+          "required": ["answer"]
+        }
+      }
+    }
+    """;
+        requestBody.put("response_format", JSONUtil.parseObj(fmtJson));
+        return (Map<String, Object>) requestBody.get("response_format");
+
+    }
+
 }
