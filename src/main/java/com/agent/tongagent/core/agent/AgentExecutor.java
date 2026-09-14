@@ -19,12 +19,6 @@ public class AgentExecutor {
     private LlmClient llmClient;
     @Autowired
     private ToolInvoker toolInvoker;
-    /*
-        * 传入系统提示词,用户问题,以及可以使用的工具信息
-        * @param 
-        * @return
-        * */
-//    React循环，直到没有工具调用
     public String run(String systemPrompt,String question,List<Map<String, Object>> tools) {
 //        先把总体提示词给传入和用户的问题传入
         List<AgentMessage> sumMessages = new ArrayList<>();
