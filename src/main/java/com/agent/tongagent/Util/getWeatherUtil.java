@@ -7,6 +7,7 @@ import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.Interface.AgentTool;
 import com.agent.tongagent.Interface.ToolParam;
 import com.agent.tongagent.common.WeatherProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import java.util.ArrayList;
@@ -14,11 +15,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 @Component
+@Slf4j
 public class getWeatherUtil {
     @Autowired
     private WeatherProperties weatherProperties;
 
-    @AgentTool(toolName = "getWeatherInfo",description = "用来查询城市的未来的天气,不要在城市后面加市,例如:洛阳,不要写成洛阳市")
+    @AgentTool(toolName = "getWeatherInfo",description = "用来查询城市的未来的天气,不要在城市后面加市,例如:洛阳,不要写成洛阳市,目前这个工具只能查询未来2天的天气信息")
     public String getWeatherInfo(
             @ToolParam(name = "city", value = "城市名称，如洛阳",required = true ) String cityName
     ){
@@ -32,7 +34,8 @@ public class getWeatherUtil {
         map.put("days",5);
 //        发送请求;
         String res = HttpUtil.get("https://api.seniverse.com/v3/weather/daily.json",map);
-        //        转换为Json对象，并解析天气信息
+        log.info("心知天气原始响应: {}", res);
+        //        转换为Json对象，并解析第三方api返回的天气信息
         JSONObject entries = JSONUtil.parseObj(res);
         JSONArray result = entries.getJSONArray("results").getJSONObject(0).getJSONArray("daily");
         List<String> weaTherInfoList = new ArrayList<>();
@@ -51,4 +54,5 @@ public class getWeatherUtil {
 //        返回天气信息
         return weaTherInfoList.toString();
     }
+
 }

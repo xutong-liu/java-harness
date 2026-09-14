@@ -28,6 +28,7 @@ public class TestController {
     private ToolScanner   toolScanner;
     @GetMapping("/api/test/agent")
     public String agent() {
-        return agentExecutor.run(travelAgentService.travelAgentSystemPrompt("北京"),"北京未来两天天气怎么样?",toolScanner.getToolDefinitions());
+        String string = agentExecutor.run(travelAgentService.travelAgentSystemPrompt("北京"), "北京未来两天天气怎么样?", toolScanner.getToolDefinitions(), travelAgentService.buildOutputSchema());
+        return travelAgentService.parseWeatherSchema(string);
     }
 }

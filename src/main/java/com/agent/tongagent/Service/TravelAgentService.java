@@ -1,5 +1,7 @@
 package com.agent.tongagent.Service;
 
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.Util.getWeatherUtil;
 import com.agent.tongagent.core.tool.ToolInvoker;
@@ -58,24 +60,57 @@ public class TravelAgentService {
         * @param
         * @return
         * */
-    public Map<String,Object> getResponseFormat(){
-        Map<String,Object> requestBody = new LinkedHashMap<>();
-        String fmtJson = """
+    private static final String WEATHER_RESULT_SCHEMA = """
     {
-      "type": "json_schema",
-      "json_schema": {
-        "name": "test",
-        "schema": {
-          "type": "object",
-          "properties": { "answer": { "type": "string" } },
-          "required": ["answer"]
+      "type": "object",
+      "properties": {
+        "city": { "type": "string", "description": "城市名称，如洛阳" },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date":    { "type": "string", "description": "日期，如2023-12-12" },
+              "text_day_weather": { "type": "string", "description": "天气，如晴天" },
+              "text_night_weather": { "type": "string", "description": "天气，如阴天" },
+              "high":    { "type": "integer", "description": "最高温度，如25" },
+              "low":     { "type": "integer", "description": "最低温度，如15" }
+            },
+            "required": ["date","text_day_weather","text_night_weather","high","low"]
+          }
         }
-      }
+      },
+      "required": ["city","days"]
     }
     """;
-        requestBody.put("response_format", JSONUtil.parseObj(fmtJson));
-        return (Map<String, Object>) requestBody.get("response_format");
-
+    public Map<String,Object>buildOutputSchema(){
+        Map<String,Object> wrapper  = new LinkedHashMap<>();
+        wrapper.put("type", "json_schema");
+        wrapper.put("json_schema", Map.of("name", "weather_result", "schema", JSONUtil.parseObj(WEATHER_RESULT_SCHEMA)));
+        return wrapper;
     }
-
+    /*
+        * 解析模型返回的天气信息
+        * @param
+        * @return
+        * */
+    public String parseWeatherSchema(String weatherJson){
+        //        解析模型返回的天气信息,先转换为Json对象，方便处理每个字段
+        JSONObject entries = JSONUtil.parseObj(weatherJson);
+        //        从Json对象中提取city和days字段
+        String city = entries.getStr("city");
+        JSONArray days = entries.getJSONArray("days");
+        //        遍历days数组，提取每个日期的天气信息
+        StringBuilder resultStr = new StringBuilder();
+        for (int i = 0; i < days.size(); i++) {
+            JSONObject day = days.getJSONObject(i);
+            String date = day.getStr("date");
+            String dayWeather = day.getStr("text_day_weather");
+            String nightWeather = day.getStr("text_night_weather");
+            int high = day.getInt("high");
+            int low = day.getInt("low");
+            resultStr.append(date).append(" 天气状况：白天：" + dayWeather + " ，夜间：" + nightWeather + " ，最高温度：" + high + "℃ ，最低温度：" + low + "℃\n");
+        }
+        return resultStr.toString();
+    }
 }

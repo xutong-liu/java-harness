@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+
 @Component
 @Slf4j
 public class LlmClient {
@@ -90,11 +91,6 @@ public class LlmClient {
         requestBody.put("max_tokens", maxTokens);
         requestBody.put("stream", stream);
         requestBody.put("tools", tools);
-//        Schema 格式化响应，让模型严格按照 Schema 格式返回响应
-//        if (responseFormat != null) {
-//            requestBody.put("response_format", responseFormat);
-//        }
-
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
         // 美化一下请求体,方便查看
         String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
@@ -154,4 +150,65 @@ public class LlmClient {
             throw new RuntimeException("调用 LLM 失败: " + e.getMessage(), e);
         }
     }
-}
+/*
+    * 调用 LLM 模型,并携带schema调用，最后返回模型回复的消息(schema和工具不能同时存在)
+    * @param sumMessages
+    * @return
+    * */
+    public String chatWithFormat(List<AgentMessage> messages, Map<String, Object> schema) {
+        //        参数配置
+        String model = agentProperties.getModel();
+        String baseUrl = agentProperties.getBaseUrl();
+        Double temperature = 0.3;
+        Integer maxTokens = 4096;
+        boolean stream = false;
+//        调用 LLM 模型,携带参数给模型
+        LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", model);
+        requestBody.put("messages", messages.stream().map(AgentMessage::toRequestMap).toList());
+        requestBody.put("temperature", temperature);
+        requestBody.put("max_tokens", maxTokens);
+        requestBody.put("stream", stream);
+        if (schema != null) {
+            requestBody.put("response_format", schema);
+        }
+        String requestBodyJson = JSONUtil.toJsonStr(requestBody);
+        // 美化一下请求体,方便查看
+        String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
+        log.info("请求体: {}", jsonStr);
+        // 发送请求
+        try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
+                .header("Content-Type", "application/json")
+                .charset(StandardCharsets.UTF_8)
+                .body(requestBodyJson)
+                .timeout(120000)
+                .execute())
+        {
+            // 查看是否响应成功
+            if (!response.isOk()) {
+                throw new RuntimeException("HTTP " + response.getStatus() + " : " + response.body());
+            }
+            //   成功则解析响应体
+            // 美化一下响应体,方便查看
+            String jsonStr1 = JSONUtil.formatJsonStr(response.body());
+            log.info("响应: {}", jsonStr1);
+            // 把响应体转换为 JSONObject 对象,方便使用api解析字段
+            JSONObject json = JSONUtil.parseObj(response.body());
+            //   解析 choices 字段
+            JSONArray choices = json.getJSONArray("choices");
+            if (choices == null || choices.isEmpty()) {
+                throw new RuntimeException("响应无 choices: " + response.body());
+            }
+            //   解析 message 字段
+            JSONObject message = choices.getJSONObject(0).getJSONObject("message");
+            if (message == null) {
+                throw new RuntimeException("响应无 message: " + response.body());
+            }
+            //解析 message字中带的数据
+            return message.getStr("content");
+        } catch (Exception e) {
+            log.error("调用 LLM 失败", e);
+            throw new RuntimeException("调用 LLM 失败: " + e.getMessage(), e);
+        }
+    }
+    }

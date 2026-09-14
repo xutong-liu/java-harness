@@ -19,7 +19,13 @@ public class AgentExecutor {
     private LlmClient llmClient;
     @Autowired
     private ToolInvoker toolInvoker;
-    public String run(String systemPrompt,String question,List<Map<String, Object>> tools) {
+    /*
+     * 传入系统提示词,用户问题,以及可以使用的工具信息
+     * @param
+     * @return
+     * */
+//    React循环，直到没有工具调用
+    public String run(String systemPrompt,String question,List<Map<String, Object>> tools,Map<String,Object> schema) {
 //        先把总体提示词给传入和用户的问题传入
         List<AgentMessage> sumMessages = new ArrayList<>();
         sumMessages.add(AgentMessage.system(systemPrompt));
@@ -30,7 +36,14 @@ public class AgentExecutor {
             // 拿取模型回复
             AgentMessage response = llmClient.chatWithTool(sumMessages,tools);
             if(response.getToolCalls()==null || response.getToolCalls().isEmpty()){
-                return response.getContent();
+//                如果不指定schema，直接返回模型回复
+                if (schema == null) {
+                    return response.getContent();
+                }
+                // 需要结构化 → 追加两条，再调一次（带 schema、不带 tools）
+                sumMessages.add(response);
+                sumMessages.add(AgentMessage.user("请把上面的回答按指定的 JSON 格式输出"));
+                return llmClient.chatWithFormat(sumMessages, schema);
             }
             //把消息添加到sumMessages
             sumMessages.add(response);
