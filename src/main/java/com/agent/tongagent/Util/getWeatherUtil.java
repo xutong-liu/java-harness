@@ -31,12 +31,16 @@ public class getWeatherUtil {
         map.put("language","zh-Hans");
         map.put("unit","c");
         map.put("start",1);
-        map.put("days",5);
+        map.put("days",2);
 //        发送请求;
         String res = HttpUtil.get("https://api.seniverse.com/v3/weather/daily.json",map);
         log.info("心知天气原始响应: {}", res);
         //        转换为Json对象，并解析第三方api返回的天气信息
         JSONObject entries = JSONUtil.parseObj(res);
+        if (!entries.containsKey("results")) {
+            String status = entries.getStr("status");
+            return "错误：查询天气失败：" + status;
+        }
         JSONArray result = entries.getJSONArray("results").getJSONObject(0).getJSONArray("daily");
         List<String> weaTherInfoList = new ArrayList<>();
         for (Integer i = 0; i < result.size(); i++) {

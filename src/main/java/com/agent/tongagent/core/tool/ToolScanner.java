@@ -123,7 +123,7 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
             return "boolean";
         }
         if (type == Integer.class || type == int.class) {
-            return "integer";
+            return "Integer";
         }
         if (type == Long.class || type == long.class) {
             return "Integer";

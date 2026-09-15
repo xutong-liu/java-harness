@@ -95,11 +95,17 @@ public class TravelAgentService {
         * @return
         * */
     public String parseWeatherSchema(String weatherJson){
+        if (weatherJson == null || !weatherJson.trim().startsWith("{")) {
+            return weatherJson;
+        }
         //        解析模型返回的天气信息,先转换为Json对象，方便处理每个字段
         JSONObject entries = JSONUtil.parseObj(weatherJson);
         //        从Json对象中提取city和days字段
         String city = entries.getStr("city");
         JSONArray days = entries.getJSONArray("days");
+        if (days == null) {
+            return "天气数据格式异常：" + weatherJson;
+        }
         //        遍历days数组，提取每个日期的天气信息
         StringBuilder resultStr = new StringBuilder();
         for (int i = 0; i < days.size(); i++) {
@@ -109,7 +115,7 @@ public class TravelAgentService {
             String nightWeather = day.getStr("text_night_weather");
             int high = day.getInt("high");
             int low = day.getInt("low");
-            resultStr.append(date).append(" 天气状况：白天：" + dayWeather + " ，夜间：" + nightWeather + " ，最高温度：" + high + "℃ ，最低温度：" + low + "℃\n");
+            resultStr.append(date).append("城市："+city+",天气状况：白天：" + dayWeather + " ，夜间：" + nightWeather + " ，最高温度：" + high + "℃ ，最低温度：" + low + "℃\n");
         }
         return resultStr.toString();
     }

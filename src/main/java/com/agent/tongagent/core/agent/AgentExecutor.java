@@ -32,12 +32,13 @@ public class AgentExecutor {
         sumMessages.add(AgentMessage.user(question));
         int round = 0;
         int maxRound = 10;//最大循环次数
+        boolean anyToolSucceeded = false;
         while (round++<maxRound){
             // 拿取模型回复
             AgentMessage response = llmClient.chatWithTool(sumMessages,tools);
             if(response.getToolCalls()==null || response.getToolCalls().isEmpty()){
-//                如果不指定schema，直接返回模型回复
-                if (schema == null) {
+                // 如果不指定schema，直接返回模型回复
+                if (schema == null|| !anyToolSucceeded) {
                     return response.getContent();
                 }
                 // 需要结构化 → 追加两条，再调一次（带 schema、不带 tools）
@@ -51,6 +52,9 @@ public class AgentExecutor {
             for (AgentMessage.ToolCall toolCall : response.getToolCalls()) {
                 // 执行工具调用
                 String toolResult = toolInvoker.invoke(toolCall);
+                if (!toolResult.startsWith("错误：")) {
+                    anyToolSucceeded = true;
+                }
                 sumMessages.add(AgentMessage.tool(toolResult,toolCall.getId()));
             }
             log.info("第 {} 轮，模型要求调用 {} 个工具", round, response.getToolCalls().size());
