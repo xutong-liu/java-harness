@@ -4,7 +4,11 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.Util.getWeatherUtil;
+import com.agent.tongagent.core.agent.AgentExecutor;
+import com.agent.tongagent.core.model.AgentMessage;
 import com.agent.tongagent.core.tool.ToolInvoker;
+import com.agent.tongagent.core.tool.ToolScanner;
+import com.agent.tongagent.memory.MemoryStore;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -23,6 +28,12 @@ public class TravelAgentService {
     private ToolInvoker  toolInvoker;
     @Autowired
     private getWeatherUtil getWeatherUtil;
+    @Autowired
+    private MemoryStore memoryStore;
+    @Autowired
+    private AgentExecutor  agentExecutor;
+    @Autowired
+    private ToolScanner   toolScanner;
     /*
         * 拿到cityName的旅游提示词
         * @param  String cityName
@@ -119,4 +130,36 @@ public class TravelAgentService {
         }
         return resultStr.toString();
     }
+    /*
+        * 设置专属于这个业务的Redis字段，以便于做记忆短期记忆功能
+        * @param
+        * @return
+        * */
+    private static final String KEY_PREFIX = "agent:travel:session:";
+  /*
+      * 执行该业务
+      * @param
+      * @return
+      * */
+    public String chat(String sessionId, String question) {
+        String key=KEY_PREFIX+sessionId;
+        // 读历史
+        List<AgentMessage> history = memoryStore.getMemory(key);
+
+        //调内核
+        String answerOnSchema = agentExecutor.run(
+                travelAgentSystemPrompt("洛阳"),
+                question,
+                toolScanner.getToolDefinitions(),
+                buildOutputSchema(),
+                history
+        );
+        String answer = this.parseWeatherSchema(answerOnSchema);
+        memoryStore.appendMemory(key, AgentMessage.user(question));
+        memoryStore.appendMemory(key, AgentMessage.assistant(answer));
+
+        return answer;
+    }
+
+
 }

@@ -21,14 +21,19 @@ public class AgentExecutor {
     private ToolInvoker toolInvoker;
     /*
      * 传入系统提示词,用户问题,以及可以使用的工具信息
-     * @param
+     * @param systemPrompt 业务提示词，question 用户问题，tools 工具详情，schema 最后返回应该遵守的格式，List<AgentMessage> history 历史上下文
      * @return
      * */
 //    React循环，直到没有工具调用
-    public String run(String systemPrompt,String question,List<Map<String, Object>> tools,Map<String,Object> schema) {
+    public String run(String systemPrompt,String question,List<Map<String, Object>> tools,Map<String,Object> schema,List<AgentMessage> history) {
 //        先把总体提示词给传入和用户的问题传入
         List<AgentMessage> sumMessages = new ArrayList<>();
         sumMessages.add(AgentMessage.system(systemPrompt));
+//        拼接历史记忆
+        if (history != null) {
+            sumMessages.addAll(history);
+        }
+//        拼接用户问题
         sumMessages.add(AgentMessage.user(question));
         int round = 0;
         int maxRound = 10;//最大循环次数
