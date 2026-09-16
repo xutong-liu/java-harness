@@ -3,13 +3,15 @@ package com.agent.tongagent.Service;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.agent.tongagent.Util.getWeatherUtil;
+import com.agent.tongagent.core.memory.LlmCompressor;
+import com.agent.tongagent.tools.getWeatherUtil;
 import com.agent.tongagent.core.agent.AgentExecutor;
 import com.agent.tongagent.core.model.AgentMessage;
 import com.agent.tongagent.core.tool.ToolInvoker;
 import com.agent.tongagent.core.tool.ToolScanner;
-import com.agent.tongagent.memory.MemoryStore;
+import com.agent.tongagent.core.memory.MemoryStore;
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,7 @@ import java.util.Map;
 
 
 @Service
+@Slf4j
 public class TravelAgentService {
     @Autowired
     private ToolInvoker  toolInvoker;
@@ -34,6 +37,9 @@ public class TravelAgentService {
     private AgentExecutor  agentExecutor;
     @Autowired
     private ToolScanner   toolScanner;
+    @Autowired
+    private LlmCompressor   llmCompressor;
+
     /*
         * 拿到cityName的旅游提示词
         * @param  String cityName
@@ -117,7 +123,7 @@ public class TravelAgentService {
         if (days == null) {
             return "天气数据格式异常：" + weatherJson;
         }
-        //        遍历days数组，提取每个日期的天气信息
+        //    遍历days数组，提取每个日期的天气信息
         StringBuilder resultStr = new StringBuilder();
         for (int i = 0; i < days.size(); i++) {
             JSONObject day = days.getJSONObject(i);
@@ -145,21 +151,26 @@ public class TravelAgentService {
         String key=KEY_PREFIX+sessionId;
         // 读历史
         List<AgentMessage> history = memoryStore.getMemory(key);
-
+        //先进行压缩
+        List<AgentMessage> compressedHistory = llmCompressor.compressMessages(history);
         //调内核
         String answerOnSchema = agentExecutor.run(
                 travelAgentSystemPrompt("洛阳"),
                 question,
                 toolScanner.getToolDefinitions(),
                 buildOutputSchema(),
-                history
+                compressedHistory
         );
+        // 如果压小了，写回 Redis
+        if (compressedHistory.size() < history.size()) {
+            memoryStore.replaceMemory(key, compressedHistory);
+            log.info("【压缩】写回 Redis: {} 条 → {} 条",
+                    history.size(), compressedHistory.size());
+        }
+//        将最后一次的模型响应转化为对应的schema格式
         String answer = this.parseWeatherSchema(answerOnSchema);
         memoryStore.appendMemory(key, AgentMessage.user(question));
         memoryStore.appendMemory(key, AgentMessage.assistant(answer));
-
         return answer;
     }
-
-
 }

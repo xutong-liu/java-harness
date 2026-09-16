@@ -1,4 +1,4 @@
-package com.agent.tongagent.memory;
+package com.agent.tongagent.core.memory;
 
 import com.agent.tongagent.core.model.AgentMessage;
 
@@ -17,4 +17,10 @@ public interface MemoryStore {
         * @param msg
         * */
     void appendMemory(String conversationKey, AgentMessage msg);
+    /*
+        * 把压缩后的上下文替换原来的上下文
+        * @param
+        * @return
+        * */
+    void replaceMemory(String conversationKey, List<AgentMessage> messages);
 }

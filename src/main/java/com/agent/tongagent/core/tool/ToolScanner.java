@@ -1,9 +1,8 @@
 package com.agent.tongagent.core.tool;
 
 import cn.hutool.json.JSONUtil;
-import com.agent.tongagent.Interface.AgentTool;
-import com.agent.tongagent.Interface.ToolParam;
-import jakarta.annotation.PostConstruct;
+import com.agent.tongagent.core.annotation.AgentTool;
+import com.agent.tongagent.core.annotation.ToolParam;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;

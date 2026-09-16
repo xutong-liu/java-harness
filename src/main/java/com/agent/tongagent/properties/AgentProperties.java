@@ -1,4 +1,4 @@
-package com.agent.tongagent.common;
+package com.agent.tongagent.properties;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,10 +7,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConfigurationProperties(prefix = "weather")
+@ConfigurationProperties(prefix = "agent")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class WeatherProperties {
-    private String apiKey;
+public class AgentProperties {
+    private String baseUrl;
+    private String model;
 }

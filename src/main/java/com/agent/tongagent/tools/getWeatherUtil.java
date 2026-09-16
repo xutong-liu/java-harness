@@ -1,12 +1,12 @@
-package com.agent.tongagent.Util;
+package com.agent.tongagent.tools;
 
 import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.agent.tongagent.Interface.AgentTool;
-import com.agent.tongagent.Interface.ToolParam;
-import com.agent.tongagent.common.WeatherProperties;
+import com.agent.tongagent.core.annotation.AgentTool;
+import com.agent.tongagent.core.annotation.ToolParam;
+import com.agent.tongagent.properties.WeatherProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
