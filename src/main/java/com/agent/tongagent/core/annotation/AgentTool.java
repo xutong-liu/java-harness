@@ -10,5 +10,6 @@ import java.lang.annotation.Target;
 public @interface AgentTool {
     String toolName() default "";
     String description () default "";
+    String biz() default "default";
 }
 

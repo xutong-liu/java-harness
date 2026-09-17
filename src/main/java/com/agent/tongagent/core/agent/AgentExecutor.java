@@ -20,7 +20,7 @@ public class AgentExecutor {
     @Autowired
     private ToolInvoker toolInvoker;
     /*
-     * 传入系统提示词,用户问题,以及可以使用的工具信息
+     * 传入系统提示词,用户问题,以及可以使用的工具信息,最后返回按照schema格式的数据信息
      * @param systemPrompt 业务提示词，question 用户问题，tools 工具详情，schema 最后返回应该遵守的格式，List<AgentMessage> history 历史上下文
      * @return
      * */
@@ -53,7 +53,7 @@ public class AgentExecutor {
             }
             //把消息添加到sumMessages
             sumMessages.add(response);
-            // 拿取工具调用结果
+            // 拿到模型需要的工具集合,然后遍历所需要整个工具集合,程序一个个调用工具,在组装成工具角色发给模型
             for (AgentMessage.ToolCall toolCall : response.getToolCalls()) {
                 // 执行工具调用
                 String toolResult = toolInvoker.invoke(toolCall);

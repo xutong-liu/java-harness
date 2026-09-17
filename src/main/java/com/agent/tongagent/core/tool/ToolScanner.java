@@ -14,10 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component
 @Slf4j
@@ -29,9 +26,7 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
      * @return
      * */
     @Getter
-    private final List<Map<String, Object>> toolDefinitions=new ArrayList<>();
-    private ToolParam param;
-
+    private final Map<String, List<Map<String, Object>>> toolsByBiz = new HashMap<>();
 
     //    拿到spring容器，并赋值
     @Override
@@ -41,7 +36,6 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
 
     // 这个方法会在 Bean 初始化完成后，被 Spring 自动调用一次
 //    拿取容器里面的
-
     public void scan() {
 //        拿取容器里面所有名字
         String[] beanDefinitionNames = context.getBeanDefinitionNames();
@@ -61,12 +55,19 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
                     log.info("方法名称,{}",method.getName());
                    log.info("工具名称，{}",annotation.toolName());
                    log.info("备注，{}",annotation.description());
+                    log.info("归属业务 {}",annotation.biz());
                     Map<String, Object> schema = buildSchema(tagetMethod);
-                    log.info("生成的Schema:\n{}", JSONUtil.formatJsonStr(JSONUtil.toJsonStr(schema)));
-                    toolDefinitions.add(schema);
+                    toolsByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(schema);
                 }
             }
         }
+    }
+    /** 取某业务可用的工具（通用 default + 该业务专属），保证不返回 null */
+    public List<Map<String, Object>> getToolDefinitions(String biz) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        result.addAll(toolsByBiz.getOrDefault("default", Collections.emptyList()));
+        result.addAll(toolsByBiz.getOrDefault(biz, Collections.emptyList()));
+        return result;
     }
     /*
         * 拼 Schema
@@ -122,10 +123,10 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
             return "boolean";
         }
         if (type == Integer.class || type == int.class) {
-            return "Integer";
+            return "integer";
         }
         if (type == Long.class || type == long.class) {
-            return "Integer";
+            return "integer";
         }
         if (type == Double.class || type == double.class) {
             return "number";

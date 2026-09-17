@@ -90,7 +90,9 @@ public class LlmClient {
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", maxTokens);
         requestBody.put("stream", stream);
-        requestBody.put("tools", tools);
+        if (tools != null && !tools.isEmpty()) {
+            requestBody.put("tools", tools);
+        }
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
         // 美化一下请求体,方便查看
         String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);

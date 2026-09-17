@@ -3,7 +3,9 @@ package com.agent.tongagent.Service;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.agent.tongagent.core.hook.impl.CompressAlert;
 import com.agent.tongagent.core.memory.LlmCompressor;
+import com.agent.tongagent.tools.getSpotUtil;
 import com.agent.tongagent.tools.getWeatherUtil;
 import com.agent.tongagent.core.agent.AgentExecutor;
 import com.agent.tongagent.core.model.AgentMessage;
@@ -26,6 +28,11 @@ import java.util.Map;
 
 @Service
 @Slf4j
+/*
+    * 用户能够自己diy的层
+    * @param
+    * @return
+    * */
 public class TravelAgentService {
     @Autowired
     private ToolInvoker  toolInvoker;
@@ -39,7 +46,11 @@ public class TravelAgentService {
     private ToolScanner   toolScanner;
     @Autowired
     private LlmCompressor   llmCompressor;
+    @Autowired
+    private getSpotUtil  spotUtil;
 
+    /** 累计 token 超过此值时，把超出的前缀部分压缩掉 */
+    private static final int MAX_TOKEN_NUMBER=12000;
     /*
         * 拿到cityName的旅游提示词
         * @param  String cityName
@@ -71,6 +82,8 @@ public class TravelAgentService {
     @PostConstruct
     public void registerTools(){
         toolInvoker.register("getWeatherInfo", args -> getWeatherUtil.getWeatherInfo(args.getStr("city")));
+        toolInvoker.register("getSpots",
+                args -> spotUtil.getSpots(args.getStr("city")));
     }
     /*
         * Schema 格式化响应，让模型严格按照 Schema 格式返回响应
@@ -107,7 +120,7 @@ public class TravelAgentService {
         return wrapper;
     }
     /*
-        * 解析模型返回的天气信息
+        * 解析模型返回的schema天气信息
         * @param
         * @return
         * */
@@ -142,31 +155,41 @@ public class TravelAgentService {
         * @return
         * */
     private static final String KEY_PREFIX = "agent:travel:session:";
-  /*
-      * 执行该业务
-      * @param
-      * @return
-      * */
+
+    public static final String TRAVEL_COMPRESS_EXTRA = """
+    【本业务特别要求】
+    - 必须逐字保留：城市名、日期（如 2026-09-16）、天气现象、温度数值
+    - 已推荐过的景点必须列出，避免后续重复推荐
+    - 天气数据要与日期对应，不能把具体日期改写成"明天""后天"
+    - 记录用户偏好：喜欢或不喜欢哪类景点
+    """;
+    /*
+     * 执行该业务
+     * @param 任务sessionId，用户的问题,补充专属于该业务的压缩提示词(针对于保留业务的重要信息)
+     * @return
+     * */
     public String chat(String sessionId, String question) {
         String key=KEY_PREFIX+sessionId;
         // 读历史
         List<AgentMessage> history = memoryStore.getMemory(key);
+        //创建钩子对象
+        CompressAlert compressAlert=new CompressAlert();
         //先进行压缩
-        List<AgentMessage> compressedHistory = llmCompressor.compressMessages(history);
-        //调内核
-        String answerOnSchema = agentExecutor.run(
-                travelAgentSystemPrompt("洛阳"),
-                question,
-                toolScanner.getToolDefinitions(),
-                buildOutputSchema(),
-                compressedHistory
-        );
-        // 如果压小了，写回 Redis
+        List<AgentMessage> compressedHistory = llmCompressor.compressMessages(history,compressAlert,TRAVEL_COMPRESS_EXTRA,MAX_TOKEN_NUMBER);
+        // 判断是否成功压小了,替换Redis之前的消息
         if (compressedHistory.size() < history.size()) {
             memoryStore.replaceMemory(key, compressedHistory);
             log.info("【压缩】写回 Redis: {} 条 → {} 条",
                     history.size(), compressedHistory.size());
         }
+        //调内核
+        String answerOnSchema = agentExecutor.run(
+                travelAgentSystemPrompt("洛阳"),
+                question,
+                toolScanner.getToolDefinitions("旅游业务"),
+               null,
+                compressedHistory
+        );
 //        将最后一次的模型响应转化为对应的schema格式
         String answer = this.parseWeatherSchema(answerOnSchema);
         memoryStore.appendMemory(key, AgentMessage.user(question));

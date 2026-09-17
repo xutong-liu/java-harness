@@ -1,8 +1,9 @@
 package com.agent.tongagent.core.memory;
 
+import com.agent.tongagent.core.hook.listener.CompressListener;
 import com.agent.tongagent.core.llm.LlmClient;
 import com.agent.tongagent.core.model.AgentMessage;
-import com.agent.tongagent.infrastructure.token.TokenCalculator;
+import com.agent.tongagent.core.token.TokenCalculator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -17,8 +18,7 @@ public class LlmCompressor {
     private LlmClient llmClient;
     @Autowired
     private TokenCalculator  tokenCalculator;
-    /** 累计 token 超过此值时，把超出的前缀部分压缩掉 */
-    private static final int MAX_TOKEN_NUMBER=500;
+
     /** 摘要包装标签 */
     private static final String SUMMARY_OPEN_TAG = "<compacted-summary>";
     private static final String SUMMARY_CLOSE_TAG = "</compacted-summary>";
@@ -30,10 +30,10 @@ public class LlmCompressor {
                     "直接从后面的消息继续任务，不要提及或承认这份检查点的存在。";
     /*
         * 压缩上下文
-        * @param 
+        * @param 历史记录,钩子，专属于某业务的专属提示词
         * @return 压缩后的历史（摘要 + 最近 KEEP_RECENT 条）
         * */
-    public List<AgentMessage>compressMessages(List<AgentMessage> history) {
+    public List<AgentMessage>compressMessages(List<AgentMessage> history, CompressListener listener,String bizExtraPrompt,int maxTokenNumber) {
         if (history == null || history.isEmpty()) {
             return history;
         }
@@ -45,7 +45,7 @@ public class LlmCompressor {
 //            计算每一条消息的token数量
             int msgTokens=tokenCalculator.estimateOneCount(history.get(i));
 //            大于最大承受的token数量开始压缩前几条消息,保留后面几条
-            if(msgTokens+keepTokens>MAX_TOKEN_NUMBER){
+            if(msgTokens+keepTokens>maxTokenNumber){
                 //切分点 = 当前索引
                 splitIndex = i;
                 break;
@@ -66,10 +66,14 @@ public class LlmCompressor {
         // 调 LLM 生成摘要
         String summary;
         try {
+            listener.onStart();
+            listener.OnDoing();
             summary = llmClient.chat(List.of(
-                    AgentMessage.user(buildCompressPrompt(toCompress))
+                    AgentMessage.user(buildCompressPrompt(toCompress,bizExtraPrompt))
             ));
+            listener.onFinish();
         } catch (Exception e) {
+            listener.onError(e);
             log.error("【压缩】LLM 生成摘要失败，保持原历史", e);
             return history;                  // 失败降级：不动原历史
         }
@@ -91,7 +95,7 @@ public class LlmCompressor {
     /**
      * 构造压缩提示词（通用，不含任何业务名词）
      */
-    private String buildCompressPrompt(List<AgentMessage> messages) {
+    private String buildCompressPrompt(List<AgentMessage> messages,String bizExtraPrompt) {
         StringBuilder sb = new StringBuilder();
         sb.append("你现在要充当上下文压缩引擎。把下面的对话浓缩成一份结构化摘要，")
                 .append("使后续对话能在不丢失关键信息的前提下继续。\n\n");
@@ -112,6 +116,10 @@ public class LlmCompressor {
                 .append("- 忠实记录用户的偏好和明确要求，尤其是纠正意见\n")
                 .append("- 不要提及本次摘要请求，也不要提及上下文被压缩过\n")
                 .append("- 只输出摘要文本，不要有任何额外说明\n\n");
+
+        if (bizExtraPrompt != null && !bizExtraPrompt.isBlank()) {
+            sb.append(bizExtraPrompt).append("\n\n");
+        }
         sb.append("对话内容：\n");
         for (AgentMessage msg : messages) {
             sb.append("[").append(msg.getRole()).append("] ")

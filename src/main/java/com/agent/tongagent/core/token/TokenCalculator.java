@@ -1,4 +1,4 @@
-package com.agent.tongagent.infrastructure.token;
+package com.agent.tongagent.core.token;
 
 import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.core.model.AgentMessage;
@@ -29,7 +29,7 @@ public class TokenCalculator {
     /*
      * 计算固定开销的token数量
      * @param
-     * @return
+     * @return token数量
      * */
     public int estimateFixedOverhead(String systemPrompt, List<Map<String, Object>> tools, Map<String,Object> schema) {
         int totalTokens =0;
@@ -49,7 +49,7 @@ public class TokenCalculator {
     /*
         * 计算一次消息的token数量
         * @param
-        * @return
+        * @return token数量
         * */
     public int estimateOneCount(AgentMessage oneAgentMessage) {
         int totalTokens=0;
@@ -61,7 +61,7 @@ public class TokenCalculator {
     /*
        * 计算一组消息的token数量
        * @param
-       * @return
+       * @return token数量
        * */
     public int estimateHistoryCount(List<AgentMessage> history) {
         int totalTokens = 0;
