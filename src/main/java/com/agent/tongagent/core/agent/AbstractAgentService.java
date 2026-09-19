@@ -1,14 +1,19 @@
 package com.agent.tongagent.core.agent;
 
-import com.agent.tongagent.core.hook.impl.CompressAlert;
+import java.util.function.Consumer;
+
+import ch.qos.logback.classic.spi.EventArgUtil;
+import com.agent.tongagent.core.hook.events.AgentEvents;
 import com.agent.tongagent.core.memory.LlmCompressor;
 import com.agent.tongagent.core.memory.MemoryStore;
 import com.agent.tongagent.core.model.AgentMessage;
 import com.agent.tongagent.core.tool.ToolInvoker;
 import com.agent.tongagent.core.tool.ToolScanner;
+import com.agent.tongagent.infrastructure.memory.RedisUserMessages;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-
+import com.agent.tongagent.core.hook.events.AgentEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +25,9 @@ public abstract class AbstractAgentService {
     @Autowired protected ToolScanner toolScanner;
     @Autowired protected LlmCompressor llmCompressor;
     @Autowired protected ToolInvoker toolInvoker;
+    @Autowired protected RedisUserMessages redisUserMessages;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     // ===== 子类必须实现（业务数据） =====
 //    业务的名称
@@ -34,49 +42,87 @@ public abstract class AbstractAgentService {
     protected abstract String compressExtraPrompt();
 //    是否需要上下文记忆
     protected abstract boolean enableMemory();
+    //    存储用户追加消息使用
+    protected abstract String keyUserMessagesPrefix();
 
-    // ===== 子类可选覆盖 =====
-    protected String keyPrefix() { return "agent:session:"; }
+//    对话记忆使用
+    protected abstract String keyMemoryPrefix();
 //    最大承受的token数量
-    protected int compressThreshold() { return 12000; }
+    protected abstract int compressThreshold();
+
+//把用户的消息提交到对应的队列里面
+    public final void submit(String sessionId, String question) {
+        redisUserMessages.appendUserMessages(keyUserMessagesPrefix() + sessionId, question);
+    }
 
     // ===== 框架逻辑，子类不用管 =====
-    public final String chat(String sessionId, String question) {
+    public final void chat(String sessionId,Consumer<AgentEvent>sink) {
         boolean useMemory = enableMemory();
 
-        String key = keyPrefix() + sessionId;
-        List<AgentMessage> history;
-//        判断是否需要记忆
-        if (useMemory) {
-            //        拿取业务的上下文
-                  history = memoryStore.getMemory(key);
-//      根据业务上面的要求开始压缩
-            List<AgentMessage> compressed = llmCompressor.compressMessages(
-                    history, new CompressAlert(),compressExtraPrompt(), compressThreshold());
-//        成功压缩小之后替换原先的上下文
-            if (compressed.size() < history.size()) {
-                memoryStore.replaceMemory(key, compressed);
+
+//        sink 兜底（防止 null）
+            Consumer<AgentEvent> safe = (sink == null) ? e -> {
+            } : sink;
+
+//       给sink赋值session
+            Consumer<AgentEvent> bound = event -> safe.accept(event.withSessionId(sessionId));
+
+            String memoryKey = keyMemoryPrefix() + sessionId;
+            List<AgentMessage> history;
+            String question="";
+//      用户不追加对话则结束
+
+while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + sessionId)) != null) {
+
+    // 队列空 → 结束
+            if (question == null) {
+                break;
             }
-            history = compressed;
-        }else{
-            history = new ArrayList<>();
-        }
+//      预埋智能体开始钩子
+            bound.accept(AgentEvents.agentStart(question));
+
+            String answer = "";
+            try {
+//        判断是否需要记忆
+                if (useMemory) {
+                    //        拿取业务的上下文
+                    history = memoryStore.getMemory(memoryKey);
+                    //      根据业务上面的要求开始压缩
+                    List<AgentMessage> compressed = llmCompressor.compressMessages(
+                            history, bound, compressExtraPrompt(), compressThreshold());
+                    //        成功压缩小之后替换原先的上下文
+                    if (compressed.size() < history.size()) {
+                        memoryStore.replaceMemory(memoryKey, compressed);
+                    }
+                    history = compressed;
+                } else {
+                    history = new ArrayList<>();
+                }
 
 //        得到React循环后的最后的结果，当schema为空，则是返回connect，非空则按照schema格式进行返回
-        Map<String,Object> schema = outputSchema();
-        String raw = agentExecutor.run(
-                systemPrompt(),
-                question,
-                toolScanner.getToolDefinitions(serviceName()),
-                schema,
-                history);
+                Map<String, Object> schema = outputSchema();
+
+                String raw = agentExecutor.run(
+                        systemPrompt(),
+                        question,
+                        toolScanner.getToolDefinitions(serviceName()),
+                        schema,
+                        history,
+                        bound);
 //        根据schema结构是否为空,来返回不同情况,如果最后返回schema结构为空.则不解析,反之则进行解析
-        String answer = (schema == null) ? raw : parseResult(raw);
+                answer = (schema == null) ? raw : parseResult(raw);
 //        根据是否需要记忆功能来选择是否加载上下文
-        if (useMemory) {
-            memoryStore.appendMemory(key, AgentMessage.user(question));
-            memoryStore.appendMemory(key, AgentMessage.assistant(answer));
+                if (useMemory) {
+                    memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
+                    memoryStore.appendMemory(memoryKey, AgentMessage.assistant(answer));
+                }
+
+            } finally {
+
+//            预埋智能体结束钩子
+                bound.accept(AgentEvents.agentEnd(question,answer));
+
+            }
         }
-        return answer;
     }
 }

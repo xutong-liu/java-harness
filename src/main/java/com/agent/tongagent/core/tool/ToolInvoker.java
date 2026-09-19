@@ -13,13 +13,17 @@ import java.util.function.Function;
 @Component
 public class ToolInvoker {
     // 工具调用处理函数映射,存储工具名字和函数的映射关系
-    private Map<String, Function<JSONObject,String>> handlers=new HashMap<>();
+    private final Map<String, Function<JSONObject,String>> handlers=new HashMap<>();
     /*
         * 存入工具名字和工具调用处理函数(可以根据工具名字来调用对应的处理函数)
         * @param
         * @return
         * */
     public void register(String toolName, Function<JSONObject, String> handler) {
+//        预防工具重名的情况
+        if (handlers.containsKey(toolName)) {
+            throw new IllegalStateException("工具名重复: " + toolName);
+        }
         handlers.put(toolName, handler);
     }
 
@@ -48,7 +52,5 @@ public class ToolInvoker {
         } catch (Exception e) {
             return "错误：工具执行失败 " + e.getMessage();
         }
-
     }
-
 }

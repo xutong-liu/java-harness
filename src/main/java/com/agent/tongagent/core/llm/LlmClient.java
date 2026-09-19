@@ -5,16 +5,23 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.agent.tongagent.core.hook.events.AgentEvent;
+import com.agent.tongagent.core.hook.events.AgentEvents;
 import com.agent.tongagent.properties.AgentProperties;
 import com.agent.tongagent.core.model.AgentMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 
 @Component
@@ -212,5 +219,82 @@ public class LlmClient {
             log.error("调用 LLM 失败", e);
             throw new RuntimeException("调用 LLM 失败: " + e.getMessage(), e);
         }
+    }
+    /*
+        * 对智能体返回给用户的最后的答案单独做流式处理
+        * @param
+        * @return
+        * */
+    public String chatStream(List<AgentMessage> messages, Consumer<AgentEvent> sink){
+        //        参数配置
+        String model = agentProperties.getModel();
+        String baseUrl = agentProperties.getBaseUrl();
+        Double temperature = 0.3;
+        Integer maxTokens = 4096;
+        boolean stream = true;
+//        调用 LLM 模型,携带参数给模型
+        LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", model);
+        requestBody.put("messages", messages.stream().map(AgentMessage::toRequestMap).toList());
+        requestBody.put("temperature", temperature);
+        requestBody.put("max_tokens", maxTokens);
+        requestBody.put("stream", stream);
+        String requestBodyJson = JSONUtil.toJsonStr(requestBody);
+        // 美化一下请求体,方便查看
+        String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
+        log.info("请求体: {}", jsonStr);
+
+        StringBuilder answer = new StringBuilder();
+
+        // 发送请求
+        try(HttpResponse bodyStream = HttpRequest.post(baseUrl + "/chat/completions")
+                .header("Content-Type", "application/json")
+                .charset(StandardCharsets.UTF_8)
+                .body(requestBodyJson)
+                .timeout(120000)
+                .execute())
+        {
+            // 查看是否响应成功
+            if (!bodyStream.isOk()) {
+                throw new RuntimeException("HTTP " + bodyStream.getStatus() + " : " + bodyStream.body());
+            }
+//            建立输出流
+            try (BufferedReader reader  = new BufferedReader
+                    (new InputStreamReader(bodyStream.bodyStream(), StandardCharsets.UTF_8)))
+            {
+                String line;
+//                拿到没一行的内容
+while ((line = reader.readLine()) != null) {
+//    不带data直接pass
+    if (!line.startsWith("data:")) continue;
+//    阶段data后面的内容并取出前后的空格
+    String data = line.substring("data:".length()).trim();
+    // 遇到结束标记就停
+    if ("[DONE]".equals(data))
+        break;
+    JSONObject chunk = JSONUtil.parseObj(data);
+    JSONArray choices = chunk.getJSONArray("choices");
+    if (choices == null || choices.isEmpty())
+        continue;
+
+    JSONObject delta = choices.getJSONObject(0).getJSONObject("delta");
+    if (delta == null) continue;
+
+    String content = delta.getStr("content");
+    if (content != null && !content.isEmpty()) {
+        answer.append(content);
+        sink.accept(AgentEvents.llmToken(content));
+    }
+        }
+
+            } catch (IOException e) {
+                log.error("流式调用失败", e);
+                throw new RuntimeException("流式调用失败: " + e.getMessage(), e);
+            }
+
+
+        }
+
+        return answer.toString();
     }
     }

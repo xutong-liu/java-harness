@@ -1,6 +1,7 @@
 package com.agent.tongagent.core.memory;
 
-import com.agent.tongagent.core.hook.listener.CompressListener;
+import com.agent.tongagent.core.hook.events.AgentEvent;
+import com.agent.tongagent.core.hook.events.AgentEvents;
 import com.agent.tongagent.core.llm.LlmClient;
 import com.agent.tongagent.core.model.AgentMessage;
 import com.agent.tongagent.core.token.TokenCalculator;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 @Component
 @Slf4j
@@ -33,7 +35,7 @@ public class LlmCompressor {
         * @param 历史记录,钩子，专属于某业务的专属提示词
         * @return 压缩后的历史（摘要 + 最近 KEEP_RECENT 条）
         * */
-    public List<AgentMessage>compressMessages(List<AgentMessage> history, CompressListener listener,String bizExtraPrompt,int maxTokenNumber) {
+    public List<AgentMessage>compressMessages(List<AgentMessage> history, Consumer<AgentEvent> sink, String bizExtraPrompt, int maxTokenNumber) {
         if (history == null || history.isEmpty()) {
             return history;
         }
@@ -63,24 +65,31 @@ public class LlmCompressor {
         log.info("【压缩】size={}, splitIndex={}, 压缩 {} 条，保留 {} 条",
                 size, splitIndex, toCompress.size(), keep.size());
 
+
+//            预埋开始压缩钩子
+        sink.accept(AgentEvents.compressStart(history.size(), toCompress.size()));
+
         // 调 LLM 生成摘要
         String summary;
         try {
-            listener.onStart();
-            listener.OnDoing();
             summary = llmClient.chat(List.of(
                     AgentMessage.user(buildCompressPrompt(toCompress,bizExtraPrompt))
             ));
-            listener.onFinish();
         } catch (Exception e) {
-            listener.onError(e);
+
+            //            预埋压缩失败钩子
+            sink.accept(AgentEvents.compressError(e.getMessage()));
+
             log.error("【压缩】LLM 生成摘要失败，保持原历史", e);
             return history;                  // 失败降级：不动原历史
         }
 
         // 摘要为空也当作失败
         if (summary == null || summary.trim().isEmpty()) {
-            log.warn("【压缩】摘要为空，保持原历史");
+
+            //            预埋压缩失败钩子
+            sink.accept(AgentEvents.compressError("摘要为空"));
+
             return history;
         }
 
@@ -90,6 +99,10 @@ public class LlmCompressor {
                 CHECKPOINT_PREAMBLE + "\n\n" + SUMMARY_OPEN_TAG + "\n"
                         + summary + "\n" + SUMMARY_CLOSE_TAG));
         result.addAll(keep);
+
+        //            预埋压缩完成钩子
+        sink.accept(AgentEvents.compressDone(size, result.size()));
+
         return result;
     }
     /**
