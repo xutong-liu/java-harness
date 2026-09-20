@@ -5,6 +5,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.tongagent.core.annotation.AgentTool;
+import com.agent.tongagent.core.annotation.ExecutionMode;
 import com.agent.tongagent.core.annotation.ToolParam;
 import com.agent.tongagent.properties.WeatherProperties;
 import lombok.extern.slf4j.Slf4j;
@@ -16,11 +17,11 @@ import java.util.List;
 
 @Component
 @Slf4j
-public class getWeatherUtil {
+public class getWeatherTool {
     @Autowired
     private WeatherProperties weatherProperties;
 
-    @AgentTool(toolName = "getWeatherInfo",description = "用来查询城市的未来的天气,不要在城市后面加市,例如:洛阳,不要写成洛阳市,目前这个工具只能查询未来2天的天气信息",biz = "旅游业务")
+    @AgentTool(toolName = "getWeatherInfo",description = "用来查询城市的未来的天气,不要在城市后面加市,例如:洛阳,不要写成洛阳市,目前这个工具只能查询未来2天的天气信息",biz = "旅游业务",model = ExecutionMode.PARALLEL)
     public String getWeatherInfo(
             @ToolParam(name = "city", value = "城市名称，如洛阳",required = true ) String cityName
     ){

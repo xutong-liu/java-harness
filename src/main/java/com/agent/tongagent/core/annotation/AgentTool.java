@@ -11,5 +11,6 @@ public @interface AgentTool {
     String toolName() default "";
     String description () default "";
     String biz() default "default";
+    ExecutionMode model() default ExecutionMode.SEQUENTIAL;
 }
 

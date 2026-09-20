@@ -3,8 +3,8 @@ package com.agent.tongagent.core.tool;
 
 import cn.hutool.json.JSONObject;
 import com.agent.tongagent.core.annotation.AgentTool;
+import com.agent.tongagent.core.annotation.ExecutionMode;
 import com.agent.tongagent.core.annotation.ToolParam;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.BeansException;
@@ -32,7 +32,7 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
 
 
     /*
-     * 根据业务名称，拿取工具的信息
+     * 根据业务名称，拿取工具的schema格式信息
      * @param
      * @return
      * */
@@ -75,12 +75,15 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
                     if (tagetMethod.getReturnType() != String.class) {
                         throw new IllegalStateException("工具方法必须返回 String: " + tagetMethod.getName());
                     }
+
                     Map<String, Object> schema = buildSchema(tagetMethod);
+
+                    ExecutionMode model = annotation.model();
 //                    存业务名称，根据业务名称找到对应工具的信息
                     toolsByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(schema);
 //                    存工具的使用手册(告诉java程序如何使用)
                     toolInvoker.register(annotation.toolName(),
-                            args -> invokeByReflection(bean, tagetMethod, args));
+                            args -> invokeByReflection(bean, tagetMethod, args),model);
 
                 }
             }

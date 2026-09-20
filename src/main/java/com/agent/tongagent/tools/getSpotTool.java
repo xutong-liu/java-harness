@@ -1,13 +1,14 @@
 package com.agent.tongagent.tools;
 
 import com.agent.tongagent.core.annotation.AgentTool;
+import com.agent.tongagent.core.annotation.ExecutionMode;
 import com.agent.tongagent.core.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
-public class getSpotUtil {
+public class getSpotTool {
 
-    @AgentTool(toolName = "getSpots", description = "查询指定城市的推荐景点列表。用户问'有什么好玩的''推荐景点'时使用",biz = "旅游业务")
+    @AgentTool(toolName = "getSpots", description = "查询指定城市的推荐景点列表。用户问'有什么好玩的''推荐景点'时使用",biz = "旅游业务",model = ExecutionMode.PARALLEL)
     public String getSpots(
             @ToolParam(name = "city", value = "城市名称，如洛阳", required = true) String cityName
     )

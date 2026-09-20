@@ -11,6 +11,11 @@ import java.util.concurrent.ThreadPoolExecutor;
 @Configuration
 @EnableAsync
 public class AsyncConfig {
+    /*
+        * 压缩线程池
+        * @param 
+        * @return
+        * */
     @Bean("compressExecutor")
     public Executor createExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -26,6 +31,30 @@ public class AsyncConfig {
         executor.setThreadNamePrefix("compress-");
         // 队列满了直接丢弃（压缩不是必须的）
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.DiscardPolicy());
+        // 初始化
+        executor.initialize();
+        return executor;
+    }
+    /*
+        * 并发执行工具线程池
+        * @param 
+        * @return
+        * */
+    @Bean("toolExecutor")
+    public Executor toolExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        // 常驻 4 个线程
+        executor.setCorePoolSize(4);
+        // 峰值最多 16 个
+        executor.setMaxPoolSize(16);
+        // 队列缓冲 100 个任务
+        executor.setQueueCapacity(100);
+        // 空闲 60 秒回收
+        executor.setKeepAliveSeconds(60);
+        // 线程名，日志里能区分
+        executor.setThreadNamePrefix("tool-");
+        //队列满了由调用线程自己跑（不丢弃）
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         // 初始化
         executor.initialize();
         return executor;

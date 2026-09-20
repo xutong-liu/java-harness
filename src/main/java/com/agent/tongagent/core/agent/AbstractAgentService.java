@@ -42,10 +42,14 @@ public abstract class AbstractAgentService {
     protected abstract String compressExtraPrompt();
 //    是否需要上下文记忆
     protected abstract boolean enableMemory();
-    //    存储用户追加消息使用
+
+    //    是否需要Rag知识库
+    protected abstract boolean enableRag();
+
+    //    存储用户追加消息使用key前缀
     protected abstract String keyUserMessagesPrefix();
 
-//    对话记忆使用
+//    对话记忆使用key前缀
     protected abstract String keyMemoryPrefix();
 //    最大承受的token数量
     protected abstract int compressThreshold();
@@ -54,6 +58,8 @@ public abstract class AbstractAgentService {
     public final void submit(String sessionId, String question) {
         redisUserMessages.appendUserMessages(keyUserMessagesPrefix() + sessionId, question);
     }
+
+
 
     // ===== 框架逻辑，子类不用管 =====
     public final void chat(String sessionId,Consumer<AgentEvent>sink) {
