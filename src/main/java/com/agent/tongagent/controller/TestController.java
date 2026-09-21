@@ -17,8 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class TestController {
     @Autowired
     private TravelAgentService  travelAgentService;
-    @Autowired
-    private RedisUserMessages  redisUserMessages;
+
 
     @GetMapping("/api/test/agent")
     public String agent(@RequestParam String sessionId,

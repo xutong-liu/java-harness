@@ -5,6 +5,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Component
 public class RedisUserMessages {
     @Autowired
@@ -30,4 +33,18 @@ public class RedisUserMessages {
             return null;
         }
     }
+    /*
+        * 把用户剩余的消息全部取出
+        * @param
+        * @return
+        * */
+    public List<String> getAllUserMessages(String conversationKey) {
+        List<String> result = new ArrayList<>();
+        String msg;
+        while ((msg = stringRedisTemplate.opsForList().leftPop(conversationKey)) != null) {
+            result.add(msg);
+        }
+        return result;
+    }
+
 }

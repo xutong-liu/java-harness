@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Component
 @Slf4j
@@ -36,7 +37,7 @@ public class AgentExecutor {
      * @return
      * */
 //    React循环，直到没有工具调用
-    public String run(String systemPrompt, String question, List<Map<String, Object>> tools, Map<String, Object> schema, List<AgentMessage> history, Consumer<AgentEvent> sink) {
+    public String run(String systemPrompt, String question, List<Map<String, Object>> tools, Map<String, Object> schema, List<AgentMessage> history, Consumer<AgentEvent> sink, Supplier<List<String>> pollPending) {
 //        先把总体提示词给传入和用户的问题传入
         List<AgentMessage> sumMessages = new ArrayList<>();
         sumMessages.add(AgentMessage.system(systemPrompt));
@@ -52,7 +53,13 @@ public class AgentExecutor {
             int maxRound = 10;//最大循环次数
             boolean anyToolSucceeded = false;
             while (round++ < maxRound) {
-
+//                循环开始前追加一次用户的消息
+                List<String> userAllMessages = pollPending.get();
+                if (userAllMessages != null) {
+                    for (String msg : userAllMessages) {
+                        sumMessages.add(AgentMessage.user(msg));
+                    }
+                }
 //            预埋循环开始的钩子
                 sink.accept(AgentEvents.roundStart(round));
 
@@ -113,11 +120,9 @@ public class AgentExecutor {
                             anyToolSucceeded = true;
                         }
                         sumMessages.add(AgentMessage.tool(toolResult, toolCall.getId()));
-
                         // 预埋使用工具结束的钩子
                         sink.accept(AgentEvents.toolEnd(
                                 toolCall.getName(), toolCall.getId(), toolResult, isError, cost));
-
                     }
                 }
                 //线程池并行处理
@@ -153,7 +158,6 @@ public class AgentExecutor {
                             anyToolSucceeded = true;
                         }
                         sumMessages.add(AgentMessage.tool(r.getResult(), r.getToolCall().getId()));
-
                         // 预埋模型结束调用工具的钩子
                         sink.accept(AgentEvents.toolEnd(
                                 r.getToolCall().getName(), r.getToolCall().getId(), r.getResult(), isError, r.getCost()));

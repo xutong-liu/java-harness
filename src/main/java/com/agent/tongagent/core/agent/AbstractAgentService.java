@@ -17,6 +17,8 @@ import com.agent.tongagent.core.hook.events.AgentEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
+
 @Component
 public abstract class AbstractAgentService {
     @Autowired
@@ -80,7 +82,7 @@ public abstract class AbstractAgentService {
 
 while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + sessionId)) != null) {
 
-    // 队列空 → 结束
+    // 队列空
             if (question == null) {
                 break;
             }
@@ -101,27 +103,42 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                         memoryStore.replaceMemory(memoryKey, compressed);
                     }
                     history = compressed;
-                } else {
+                }
+                else {
                     history = new ArrayList<>();
                 }
-
+                //压缩过后把用户的消息取出来放进历史记录，可以少循环
+                List<String> pending = redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
+                if (!pending.isEmpty()) {
+                    history.add(AgentMessage.user(question));
+                    // 根据是否需要记忆功能来选择是否加载上下文
+                    if (useMemory) {
+                        memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
+                    }
+                //遍历除了最后一个问题的其他所有问题
+                    for(int i=0;i<pending.size()-1;i++) {
+                        history.add(AgentMessage.user(pending.get(i)));
+                        // 如果启用记忆，同步写进记忆（否则下轮丢了）
+                        if (useMemory) {
+                            memoryStore.appendMemory(memoryKey, AgentMessage.user(pending.get(i)));
+                        }
+                    }
+//                    把最后一个问题传到run里面
+                    question=pending.get(pending.size()-1);
+                }
 //        得到React循环后的最后的结果，当schema为空，则是返回connect，非空则按照schema格式进行返回
                 Map<String, Object> schema = outputSchema();
-
+                Supplier<List<String>> pendingFunction =()-> redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
                 String raw = agentExecutor.run(
                         systemPrompt(),
                         question,
                         toolScanner.getToolDefinitions(serviceName()),
                         schema,
                         history,
-                        bound);
+                        bound,
+                        pendingFunction);
 //        根据schema结构是否为空,来返回不同情况,如果最后返回schema结构为空.则不解析,反之则进行解析
                 answer = (schema == null) ? raw : parseResult(raw);
-//        根据是否需要记忆功能来选择是否加载上下文
-                if (useMemory) {
-                    memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
-                    memoryStore.appendMemory(memoryKey, AgentMessage.assistant(answer));
-                }
 
             } finally {
 
