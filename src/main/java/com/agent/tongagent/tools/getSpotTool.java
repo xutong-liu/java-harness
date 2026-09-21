@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class getSpotTool {
 
-    @AgentTool(toolName = "getSpots", description = "查询指定城市的推荐景点列表。用户问'有什么好玩的''推荐景点'时使用",biz = "旅游业务",model = ExecutionMode.PARALLEL)
+    @AgentTool(toolName = "getSpots", description = "查询指定城市的推荐景点列表。用户问'有什么好玩的''推荐景点'时使用",biz = "对话助手",model = ExecutionMode.PARALLEL)
     public String getSpots(
             @ToolParam(name = "city", value = "城市名称，如洛阳", required = true) String cityName
     )

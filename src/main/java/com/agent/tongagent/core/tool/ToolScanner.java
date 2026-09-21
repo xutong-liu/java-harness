@@ -5,6 +5,7 @@ import cn.hutool.json.JSONObject;
 import com.agent.tongagent.core.annotation.AgentTool;
 import com.agent.tongagent.core.annotation.ExecutionMode;
 import com.agent.tongagent.core.annotation.ToolParam;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.BeansException;
@@ -37,6 +38,13 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
      * @return
      * */
     private final Map<String, List<Map<String, Object>>> toolsByBiz = new HashMap<>();
+    /*
+        * 根据业务名字,拿取工具的名字
+        * @param
+        * @return
+        * */
+
+    private  final Map<String, List<String>> toolNamesByBiz = new HashMap<>();
 
     //    拿到spring容器，并赋值
     @Override
@@ -81,6 +89,8 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
                     ExecutionMode model = annotation.model();
 //                    存业务名称，根据业务名称找到对应工具的信息
                     toolsByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(schema);
+//                    存业务名称，根据业务名称找到对应工具的名字
+                    toolNamesByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(annotation.toolName());
 //                    存工具的使用手册(告诉java程序如何使用)
                     toolInvoker.register(annotation.toolName(),
                             args -> invokeByReflection(bean, tagetMethod, args),model);
@@ -216,5 +226,16 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
             return "错误：工具执行失败 " + e.getMessage();
         }
 
+    }
+    /*
+        * 调用方法往toolNamesByBiz里面存入东西
+        * @param
+        * @return
+        * */
+    public List<String> getToolNamesByBiz(String biz) {
+        List<String> result = new ArrayList<>();
+        result.addAll(toolNamesByBiz.getOrDefault("default", Collections.emptyList()));
+        result.addAll(toolNamesByBiz.getOrDefault(biz, Collections.emptyList()));
+        return result;
     }
 }

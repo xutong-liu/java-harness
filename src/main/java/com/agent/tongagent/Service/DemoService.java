@@ -65,6 +65,11 @@ public class DemoService extends AbstractAgentService {
     }
 
     @Override
+    protected boolean enableRag() {
+        return false;
+    }
+
+    @Override
     protected String keyUserMessagesPrefix() {
         return "agent:UserMessages:session:";
     }

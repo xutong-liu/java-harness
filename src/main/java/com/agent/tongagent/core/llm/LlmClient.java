@@ -83,13 +83,13 @@ public class LlmClient {
         * @param messages
         * @return
         * */
-    public AgentMessage chatWithTool(List<AgentMessage> messages, List<Map<String, Object>> tools){
+    public AgentMessage chatWithStreaTool(List<AgentMessage> messages, List<Map<String, Object>> tools,Consumer<AgentEvent> sink){
 //        参数配置
         String model = agentProperties.getModel();
         String baseUrl = agentProperties.getBaseUrl();
         Double temperature = 0.3;
         Integer maxTokens = 4096;
-        boolean stream = false;
+        boolean stream = true;
 //        调用 LLM 模型,携带参数给模型
         LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", model);
@@ -225,7 +225,13 @@ public class LlmClient {
         * @param
         * @return
         * */
-    public String chatStream(List<AgentMessage> messages, Consumer<AgentEvent> sink){
+    private static class ToolCallBuilder {
+        String id;
+        String name;
+        final StringBuilder arguments = new StringBuilder();
+    }
+
+    public AgentMessage chatWithStreamTool(List<AgentMessage> messages, List<Map<String, Object>> tools,Consumer<AgentEvent> sink){
         //        参数配置
         String model = agentProperties.getModel();
         String baseUrl = agentProperties.getBaseUrl();
@@ -239,11 +245,15 @@ public class LlmClient {
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", maxTokens);
         requestBody.put("stream", stream);
+        if (tools != null && !tools.isEmpty()) {
+            requestBody.put("tools", tools);
+        }
         String requestBodyJson = JSONUtil.toJsonStr(requestBody);
         // 美化一下请求体,方便查看
         String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
         log.info("请求体: {}", jsonStr);
 
+        // chunk里面的content回答容器
         StringBuilder answer = new StringBuilder();
 
         // 发送请求
@@ -258,43 +268,86 @@ public class LlmClient {
             if (!bodyStream.isOk()) {
                 throw new RuntimeException("HTTP " + bodyStream.getStatus() + " : " + bodyStream.body());
             }
+
+//       用来存放chunk的工具的解析信息
+            Map<Integer, ToolCallBuilder> acc = new LinkedHashMap<>();
+
 //            建立输出流
             try (BufferedReader reader  = new BufferedReader
                     (new InputStreamReader(bodyStream.bodyStream(), StandardCharsets.UTF_8)))
             {
                 String line;
-//                拿到没一行的内容
+//                拿到每一行的内容
 while ((line = reader.readLine()) != null) {
 //    不带data直接pass
-    if (!line.startsWith("data:")) continue;
+    if (!line.startsWith("data:"))
+        continue;
 //    阶段data后面的内容并取出前后的空格
     String data = line.substring("data:".length()).trim();
     // 遇到结束标记就停
     if ("[DONE]".equals(data))
         break;
+// 解析每一个chunk
     JSONObject chunk = JSONUtil.parseObj(data);
     JSONArray choices = chunk.getJSONArray("choices");
     if (choices == null || choices.isEmpty())
         continue;
-
     JSONObject delta = choices.getJSONObject(0).getJSONObject("delta");
-    if (delta == null) continue;
-
+    if (delta == null)
+        continue;
+//拿取content回答并放到answer容器里面，然后推给前端
     String content = delta.getStr("content");
     if (content != null && !content.isEmpty()) {
         answer.append(content);
         sink.accept(AgentEvents.llmToken(content));
     }
-        }
+//    去解析chunk里工具的信息
+    JSONArray tcs = delta.getJSONArray("tool_calls");
+    if (tcs != null) {
+        for (Object o : tcs) {
+            JSONObject tc = (JSONObject) o;
 
-            } catch (IOException e) {
+//            第几个工具
+            int idx = tc.getInt("index", 0);
+//            从篮子里取出对应的 builder（没有就新建一个）
+            ToolCallBuilder b = acc.computeIfAbsent(idx, k -> new ToolCallBuilder());
+//            解析id
+            if (tc.getStr("id") != null) {
+                b.id = tc.getStr("id");
+            }
+//           解析出工具名字和arguments
+            JSONObject function = tc.getJSONObject("function");
+            if (function != null) {
+                // name 也只第一片有
+                if (function.getStr("name") != null) {
+                    b.name = function.getStr("name");
+                }
+                String piece = function.getStr("arguments");
+                if (piece != null) {
+                    b.arguments.append(piece);
+
+                }
+            }
+        }
+    }
+}
+        //  把读取到的工具进行赋值
+                AgentMessage result = new AgentMessage("assistant",answer.toString());
+        List<AgentMessage.ToolCall> toolCalls = new ArrayList<>();
+                for (ToolCallBuilder b : acc.values()) {
+                    AgentMessage.ToolCall tc = new AgentMessage.ToolCall();
+                    tc.setId(b.id);
+                    tc.setName(b.name);
+                    tc.setArguments(b.arguments.toString());
+                    toolCalls.add(tc);
+                }
+                result.setToolCalls(toolCalls);
+                return result;
+            }
+            catch (IOException e) {
                 log.error("流式调用失败", e);
                 throw new RuntimeException("流式调用失败: " + e.getMessage(), e);
             }
-
-
         }
-
-        return answer.toString();
     }
-    }
+}

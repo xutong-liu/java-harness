@@ -1,26 +1,25 @@
 package com.agent.tongagent.controller;
 
+import com.agent.tongagent.Service.ChatAssistantService;
 import com.agent.tongagent.Service.TravelAgentService;
 import com.agent.tongagent.core.hook.events.AgentEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.function.Consumer;
 
 @RestController
 public class ChatController {
 
     @Autowired
-    private TravelAgentService travelAgentService;
+    ChatAssistantService chatAssistantService;
 
     @GetMapping(value = "/api/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@RequestParam String sessionId,
-                             @RequestParam String question) {
+    public SseEmitter stream(@RequestParam String sessionId){
         // 0 = 不超时（默认 30s 会自动断开）
         SseEmitter emitter = new SseEmitter(0L);
 
@@ -38,7 +37,7 @@ public class ChatController {
         // ★ 必须异步跑，否则会阻塞 Tomcat 线程，数据发不出去
         new Thread(() -> {
             try {
-                travelAgentService.chat(sessionId,sink);
+                chatAssistantService.chat(sessionId,sink);
                 emitter.complete();
             } catch (Exception e) {
                 emitter.completeWithError(e);
@@ -46,5 +45,10 @@ public class ChatController {
         }).start();
 
         return emitter;
+    }
+    @PostMapping("/api/agent/submit")
+    public String submit(@RequestBody Map<String, String> body) {
+        chatAssistantService.submit(body.get("sessionId"), body.get("question"));
+        return "ok";
     }
 }

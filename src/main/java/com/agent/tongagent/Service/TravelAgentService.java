@@ -128,6 +128,11 @@ public class TravelAgentService extends AbstractAgentService {
     }
 
     @Override
+    protected boolean enableRag() {
+        return false;
+    }
+
+    @Override
     public String keyUserMessagesPrefix() {
         return "agent:UserMessages:session:";
     }

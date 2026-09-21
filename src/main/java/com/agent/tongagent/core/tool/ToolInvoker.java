@@ -7,8 +7,7 @@ import com.agent.tongagent.core.model.AgentMessage;
 import org.springframework.stereotype.Component;
 
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 
 @Component
@@ -17,7 +16,7 @@ public class ToolInvoker {
     private final Map<String, Function<JSONObject,String>> handlers=new HashMap<>();
 
 //    存入工具名字和串并行的关系
-    private final Map<String,ExecutionMode> modes =new HashMap<>();
+    private  final Map<String,ExecutionMode> modes =new HashMap<>();
 
     /*
         * 存入工具名字和工具调用处理函数(可以根据工具名字来调用对应的处理函数)
@@ -69,4 +68,5 @@ public class ToolInvoker {
     public ExecutionMode getToolMode(String toolName) {
         return modes.get(toolName);
     }
+
 }

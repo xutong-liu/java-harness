@@ -125,11 +125,25 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                     }
 //                    把最后一个问题传到run里面
                     question=pending.get(pending.size()-1);
+                    //      预埋智能体开始钩子
+                    bound.accept(AgentEvents.agentStart(question));
                 }
 //        得到React循环后的最后的结果，当schema为空，则是返回connect，非空则按照schema格式进行返回
                 Map<String, Object> schema = outputSchema();
-                Supplier<List<String>> pendingFunction =()-> redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
+//                规定一个run方法的可以拿取用户追加消息
+//                并存到redis记忆里面的形参
+//                无形参函数
+                Supplier<List<String>> pendingFunction =()-> {
+                    List<String> msgs = redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
+                    if (useMemory) {
+                        for (String m : msgs) {
+                            memoryStore.appendMemory(memoryKey, AgentMessage.user(m));
+                        }
+                    }
+                    return msgs;
+                };
                 String raw = agentExecutor.run(
+                        serviceName(),
                         systemPrompt(),
                         question,
                         toolScanner.getToolDefinitions(serviceName()),
@@ -141,7 +155,11 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                 answer = (schema == null) ? raw : parseResult(raw);
 
             } finally {
-
+//                写入记忆
+                if (useMemory) {
+                    memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
+                    memoryStore.appendMemory(memoryKey, AgentMessage.assistant(answer));
+                }
 //            预埋智能体结束钩子
                 bound.accept(AgentEvents.agentEnd(question,answer));
 
