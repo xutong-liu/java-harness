@@ -1,6 +1,5 @@
 package com.agent.tongagent.core.agent;
 
-
 import com.agent.tongagent.core.annotation.ExecutionMode;
 import com.agent.tongagent.core.hook.events.AgentEvent;
 import com.agent.tongagent.core.hook.events.AgentEvents;
@@ -67,7 +66,8 @@ public class AgentExecutor {
                 sink.accept(AgentEvents.roundStart(round));
 
                 // 拿取模型回复
-                AgentMessage response = llmClient.chatWithStreamTool(sumMessages, tools,sink);
+                boolean pushToken = (schema == null);
+                AgentMessage response = llmClient.chatWithStreamTool(sumMessages, tools,sink,pushToken);
 
                 //---模型自己决定不需要调取工具则可以结束
                 if (response.getToolCalls() == null || response.getToolCalls().isEmpty()) {

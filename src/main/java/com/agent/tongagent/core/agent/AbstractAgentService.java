@@ -10,6 +10,7 @@ import com.agent.tongagent.core.model.AgentMessage;
 import com.agent.tongagent.core.tool.ToolInvoker;
 import com.agent.tongagent.core.tool.ToolScanner;
 import com.agent.tongagent.infrastructure.memory.RedisUserMessages;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-
+@Slf4j
 @Component
 public abstract class AbstractAgentService {
     @Autowired
@@ -95,6 +96,8 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                 if (useMemory) {
                     //        拿取业务的上下文
                     history = memoryStore.getMemory(memoryKey);
+//                    TODO
+                    log.info("[MEM-READ] 历史 {} 条", history.size());
                     //      根据业务上面的要求开始压缩
                     List<AgentMessage> compressed = llmCompressor.compressMessages(
                             history, bound, compressExtraPrompt(), compressThreshold());
@@ -122,9 +125,12 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                         if (useMemory) {
                             memoryStore.appendMemory(memoryKey, AgentMessage.user(pending.get(i)));
                         }
+
                     }
 //                    把最后一个问题传到run里面
                     question=pending.get(pending.size()-1);
+                    //                        TODO
+                    log.info("[MEM-Q] 本轮 question={}", question);
                     //      预埋智能体开始钩子
                     bound.accept(AgentEvents.agentStart(question));
                 }
@@ -153,13 +159,18 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                         pendingFunction);
 //        根据schema结构是否为空,来返回不同情况,如果最后返回schema结构为空.则不解析,反之则进行解析
                 answer = (schema == null) ? raw : parseResult(raw);
-
-            } finally {
-//                写入记忆
+//                TODO
+              log.info("[MEM-A] 本轮 answer 前50字={}", answer.length() > 50 ? answer.substring(0, 50) : answer);
+                // 写入记忆
                 if (useMemory) {
+                    //                        TODO
+                    log.info("[MEM-W] 写入 user={} / assistant前50字={}", question, answer.substring(0, Math.min(50, answer.length())));
                     memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
                     memoryStore.appendMemory(memoryKey, AgentMessage.assistant(answer));
                 }
+            } finally {
+
+
 //            预埋智能体结束钩子
                 bound.accept(AgentEvents.agentEnd(question,answer));
 
