@@ -6,13 +6,13 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.3.5</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <relativePath/>
     </parent>
     <groupId>com.agent</groupId>
-    <artifactId>tong-agent</artifactId>
+    <artifactId>agent-switch</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>tong-agent</name>
-    <description>手搓智能体：不依赖任何 Agent 框架，基于 OpenAI 兼容协议自研 ReAct 循环</description>
+    <name>agent-switch</name>
+    <description>手搓智能体 基于 OpenAI 兼容协议自研 ReAct 循环</description>
     <url/>
     <licenses>
         <license/>
@@ -30,6 +30,17 @@
         <java.version>21</java.version>
         <hutool.version>5.8.32</hutool.version>
     </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>1.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <!-- Web：对外提供 REST + SSE 接口 -->
         <dependency>
@@ -94,6 +105,35 @@
             <version>3.0.3</version>
             <scope>test</scope>
         </dependency>
+
+
+        <!-- OpenAI 兼容的 embedding 实现（指向 LM Studio 的 /v1/embeddings） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+        </dependency>
+
+        <!-- PDF 读取 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-tika-document-reader</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <!-- 向量存储抽象 + SimpleVectorStore 实现（内存/文件） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store</artifactId>
+        </dependency>
+        <!-- RAG 高级组件（可选，含 DocumentTransformer 等） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-rag</artifactId>
+        </dependency>
+        <!-- Milvus 向量存储 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-milvus-store</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
@@ -122,7 +162,6 @@
                     </annotationProcessorPaths>
                     <source>21</source>
                     <target>21</target>
-                    <compilerArgs>--enable-preview</compilerArgs>
                 </configuration>
             </plugin>
         </plugins>
