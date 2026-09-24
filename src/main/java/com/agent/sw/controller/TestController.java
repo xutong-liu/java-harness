@@ -4,6 +4,7 @@ package com.agent.sw.controller;
 import com.agent.sw.service.TravelAgentService;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,7 +17,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public class TestController {
     @Autowired
     private TravelAgentService  travelAgentService;
-
+    @Autowired
+    private EmbeddingModel embeddingModel;
 
     @GetMapping("/api/test/agent")
     public String agent(@RequestParam String sessionId,
@@ -37,6 +39,11 @@ public class TestController {
         });
 
         return answer.get();
+    }
+    @GetMapping("/test-embed")
+    public String testEmbed(String text) {
+        float[] vec = embeddingModel.embed(text);
+        return "维度=" + vec.length;
     }
 
 

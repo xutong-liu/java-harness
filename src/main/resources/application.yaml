@@ -5,7 +5,7 @@ spring:
   profiles:
     active: real-password
   application:
-    name: tong-agent
+    name: agent-switch
   data:
     redis:
       host: 127.0.0.1
@@ -20,16 +20,22 @@ spring:
     password: 1100
   ai:
     vectorstore:
-          milvus:
-            client:
-              host: 127.0.0.1
-              port: 19530
-            databaseName: default
-            collectionName: tong_knowledge
-            embeddingDimension: 1024
-            indexType: IVF_FLAT
-            metricType: COSINE
-
+      milvus:
+        client:
+          host: 127.0.0.1
+          port: 19530
+        databaseName: agent_switch
+        collectionName: agent_switch_knowledge
+        embeddingDimension: 1024
+        indexType: IVF_FLAT
+        metricType: COSINE
+        initialize-schema: true
+rag:
+  splitter:
+    max-chunk-size: 500
+    overlap: 50
+    min-chunk-size: 10
+  load: true
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.agent.sw.model
@@ -39,7 +45,7 @@ agent:
   base-url: http://127.0.0.1:1234/v1
   model:  google/gemma-4-e4b
   embedding:
-    base-url: http://127.0.0.1:1234/v1
+    base-url: http://127.0.0.1:1234
     model: text-embedding-bge-m3
 weather:
   api-key: ${application-real-password.weather.api-key}
