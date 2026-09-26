@@ -1,12 +1,15 @@
 package com.agent.sw.core.model;
 
 import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 //用于角色消息的封装
 @Data
+@NoArgsConstructor
 public class AgentMessage {
     // 创建工具内部类
         @Data

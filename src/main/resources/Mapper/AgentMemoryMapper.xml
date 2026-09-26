@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agent.sw.mapper.AgentMemoryMapper">
+
+    <resultMap id="AgentMessageMap"
+               type="com.agent.sw.core.model.AgentMessage">
+        <result property="role"    column="role"/>
+        <result property="content" column="content"/>
+    </resultMap>
+
+    <!-- ========== chat_memory ========== -->
+    <select id="selectAllHistory" resultMap="AgentMessageMap">
+        SELECT role, content
+        FROM chat_memory
+        WHERE conv_key = #{convKey}
+        ORDER BY seq ASC
+    </select>
+
+    <insert id="insertMemory">
+        insert into chat_memory (conv_key, seq, role, content)
+        VALUES (#{convKey},
+                (SELECT COALESCE(MAX(seq), 0) + 1 FROM chat_memory WHERE conv_key = #{convKey}),
+                #{role}, #{content})
+    </insert>
+
+    <delete id="deleteHistory">
+        DELETE FROM chat_memory WHERE conv_key = #{convKey}
+    </delete>
+
+
+    <!-- ========== user_message ========== -->
+    <insert id="insertUserMessage">
+        INSERT INTO user_message (conv_key, seq, question)
+        VALUES (#{convKey},
+                (SELECT COALESCE(MAX(seq), 0) + 1 FROM user_message WHERE conv_key = #{convKey}),
+                #{question})
+    </insert>
+
+    <select id="selectFirstUserMessage" resultType="java.lang.String">
+        SELECT question
+        FROM user_message
+        WHERE conv_key = #{convKey}
+        ORDER BY seq ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectUserMessages" resultType="java.lang.String">
+        SELECT question
+        FROM user_message
+        WHERE conv_key = #{convKey}
+        ORDER BY seq ASC
+    </select>
+
+    <delete id="deleteFirstUserMessage">
+        DELETE FROM user_message
+        WHERE conv_key = #{convKey}
+        AND seq = (SELECT MIN(seq) FROM user_message WHERE conv_key = #{convKey})
+    </delete>
+
+
+    <delete id="deleteAllUserMessages">
+        DELETE FROM user_message WHERE conv_key = #{convKey}
+    </delete>
+</mapper>

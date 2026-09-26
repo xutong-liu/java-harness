@@ -15,9 +15,11 @@ import java.util.List;
 @Slf4j
 public class KnowledgeTool {
            private final VectorStore vectorStore;
+
            public KnowledgeTool(VectorStore vectorStore) {
             this.vectorStore = vectorStore;
            }
+
            @AgentTool(
                    toolName = "searchKnowledge",
                    description = "检索本地知识库，获取与用户问题相关的背景资料或事实信息。"

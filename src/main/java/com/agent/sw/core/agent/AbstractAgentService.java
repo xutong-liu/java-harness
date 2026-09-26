@@ -2,17 +2,14 @@ package com.agent.sw.core.agent;
 
 import java.util.function.Consumer;
 
-import ch.qos.logback.classic.spi.EventArgUtil;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.memory.LlmCompressor;
 import com.agent.sw.core.memory.MemoryStore;
 import com.agent.sw.core.model.AgentMessage;
-import com.agent.sw.core.tool.ToolInvoker;
 import com.agent.sw.core.tool.ToolScanner;
-import com.agent.sw.infrastructure.memory.RedisUserMessages;
+import com.agent.sw.infrastructure.memory.SqliteUserMessages;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import com.agent.sw.core.hook.events.AgentEvent;
 import java.util.ArrayList;
@@ -27,10 +24,7 @@ public abstract class AbstractAgentService {
     @Autowired protected MemoryStore memoryStore;
     @Autowired protected ToolScanner toolScanner;
     @Autowired protected LlmCompressor llmCompressor;
-    @Autowired protected ToolInvoker toolInvoker;
-    @Autowired protected RedisUserMessages redisUserMessages;
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
+    @Autowired protected SqliteUserMessages sqliteUserMessages;
 
     // ===== 子类必须实现（业务数据） =====
 //    业务的名称
@@ -63,7 +57,7 @@ public abstract class AbstractAgentService {
 
 //把用户的消息提交到对应的队列里面
     public final void submit(String sessionId, String question) {
-        redisUserMessages.appendUserMessages(keyUserMessagesPrefix() + sessionId, question);
+        sqliteUserMessages.appendUserMessages(keyUserMessagesPrefix() + sessionId, question);
     }
 
 
@@ -85,7 +79,7 @@ public abstract class AbstractAgentService {
             String question="";
 //      用户不追加对话则结束
 
-while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + sessionId)) != null) {
+while ((question = sqliteUserMessages.getUserMessages(keyUserMessagesPrefix() + sessionId)) != null) {
 
     // 队列空
             if (question == null) {
@@ -117,7 +111,7 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                     history = new ArrayList<>();
                 }
                 //压缩过后把用户的消息取出来放进历史记录，可以少循环
-                List<String> pending = redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
+                List<String> pending = sqliteUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
                 if (!pending.isEmpty()) {
                     history.add(AgentMessage.user(question));
                     // 根据是否需要记忆功能来选择是否加载上下文
@@ -145,7 +139,7 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
 //                并存到redis记忆里面的形参
 //                无形参函数
                 Supplier<List<String>> pendingFunction =()-> {
-                    List<String> msgs = redisUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
+                    List<String> msgs = sqliteUserMessages.getAllUserMessages(keyUserMessagesPrefix() + sessionId);
                     if (useMemory) {
                         for (String m : msgs) {
                             memoryStore.appendMemory(memoryKey, AgentMessage.user(m));

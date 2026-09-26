@@ -21,7 +21,7 @@ public class EmbeddingConfig {
         OpenAiEmbeddingOptions options = OpenAiEmbeddingOptions.builder()
                 .model(props.getModel())
                 .build();
-
+        
      return new OpenAiEmbeddingModel(api, MetadataMode.EMBED, options);
     }
 }

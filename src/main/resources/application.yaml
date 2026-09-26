@@ -6,18 +6,13 @@ spring:
     active: real-password
   application:
     name: agent-switch
-  data:
-    redis:
-      host: 127.0.0.1
-      port: 6379
-      password: 1100
-      database: 1
-      timeout: 5000ms
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/travel_planner?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: 1100
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:${user.home}/.agent-switch/data/agent.db?journal_mode=WAL&busy_timeout=5000
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
   ai:
     vectorstore:
       milvus:
@@ -29,23 +24,30 @@ spring:
         embeddingDimension: 1024
         indexType: IVF_FLAT
         metricType: COSINE
+
 rag:
   splitter:
     max-chunk-size: 500
     overlap: 50
     min-chunk-size: 10
   load: false
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.agent.sw.model
   configuration:
     map-underscore-to-camel-case: true
+
 agent:
   base-url: http://127.0.0.1:1234/v1
   model:  google/gemma-4-e4b
   embedding:
     base-url: http://127.0.0.1:1234
     model: text-embedding-bge-m3
+  vector-store:
+    type: simple
+    path: ${user.home}/.agent-switch/data/vector.json
+
 weather:
   api-key: ${application-real-password.weather.api-key}
 logging:
