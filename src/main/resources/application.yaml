@@ -29,13 +29,12 @@ spring:
         embeddingDimension: 1024
         indexType: IVF_FLAT
         metricType: COSINE
-        initialize-schema: true
 rag:
   splitter:
     max-chunk-size: 500
     overlap: 50
     min-chunk-size: 10
-  load: true
+  load: false
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.agent.sw.model

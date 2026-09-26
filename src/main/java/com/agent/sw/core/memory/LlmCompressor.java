@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 @Component
@@ -35,37 +36,40 @@ public class LlmCompressor {
         * @param 历史记录,钩子，专属于某业务的专属提示词
         * @return 压缩后的历史（摘要 + 最近 KEEP_RECENT 条）
         * */
-    public List<AgentMessage>compressMessages(List<AgentMessage> history, Consumer<AgentEvent> sink, String bizExtraPrompt, int maxTokenNumber) {
+    public List<AgentMessage>compressMessages(List<AgentMessage> history, Consumer<AgentEvent> sink, String bizExtraPrompt, int maxTokenNumber,int retainTokens,
+                                              String systemPrompt, List<Map<String, Object>> tools, Map<String, Object> schema)
+
+    {
         if (history == null || history.isEmpty()) {
             return history;
         }
-        int size = history.size();
-        int keepTokens = 0;
-        int splitIndex = -1;
-//        便利直到找到不需要压缩的那条消息
-        for(int i=0; i<size; i++){
-//            计算每一条消息的token数量
-            int msgTokens=tokenCalculator.estimateOneCount(history.get(i));
-//            大于最大承受的token数量开始压缩前几条消息,保留后面几条
-            if(msgTokens+keepTokens>maxTokenNumber){
-                //切分点 = 当前索引
-                splitIndex = i;
-                break;
-            }
-            keepTokens += msgTokens;
-        }
-//        循环完还没有超出最大token量,无需压缩
-        if (splitIndex ==-1) {
+        //        计算该业务token固定数量
+        int fixedOverhead = tokenCalculator.estimateFixedOverhead(systemPrompt, tools, schema);
+        int totalTokens = tokenCalculator.estimateHistoryCount(history) + fixedOverhead;
+        // 触发器：没超就不动
+        if (totalTokens <= maxTokenNumber) {
             return history;
         }
+//        超最大token数量限制了
+        int keepFromIdx  = history.size();
+        int accumulated  = 0;
+//        遍历,找到最后几条不需要压缩的消息
+        for(int i=history.size()-1; i>=0; i--){
+//            计算每一条消息的token数量
+            accumulated+=tokenCalculator.estimateOneCount(history.get(i));
+            keepFromIdx = i;
+//            找到超压缩时需要保留的下标
+            if (accumulated >= retainTokens) break;
+        }
+//        如果到第一个还没超压缩时需要保留的token数量,则无需压缩
+        if (keepFromIdx == 0) return history;
         //   需要压缩的内容
-        ArrayList<AgentMessage> toCompress=new ArrayList<>(history.subList(0, splitIndex+1));
+        ArrayList<AgentMessage> toCompress=new ArrayList<>(history.subList(0, keepFromIdx+1));
         //        不需要压缩的内容
-        List<AgentMessage> keep = new ArrayList<>(history.subList(splitIndex+1, size));
-        log.info("【压缩】size={}, splitIndex={}, 压缩 {} 条，保留 {} 条",
-                size, splitIndex, toCompress.size(), keep.size());
-
-
+        List<AgentMessage> keep = new ArrayList<>(history.subList(keepFromIdx+1,history.size()));
+        int keepTokenCount = tokenCalculator.estimateHistoryCount(keep);
+        log.info("【压缩】总{}条/{}token → 压缩{}条，保留{}条/{}token（retainToken={}）",
+                history.size(), totalTokens, toCompress.size(), keep.size(), keepTokenCount, retainTokens);
 //            预埋开始压缩钩子
         sink.accept(AgentEvents.compressStart(history.size(), toCompress.size()));
 
@@ -101,7 +105,7 @@ public class LlmCompressor {
         result.addAll(keep);
 
         //            预埋压缩完成钩子
-        sink.accept(AgentEvents.compressDone(size, result.size()));
+        sink.accept(AgentEvents.compressDone(history.size(), result.size()));
 
         return result;
     }

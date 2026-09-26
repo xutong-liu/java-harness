@@ -24,6 +24,7 @@ public class DemoService extends AbstractAgentService {
         return 3000;
     }
 
+
     @Override
     protected String serviceName() {
         return "旅游业务";

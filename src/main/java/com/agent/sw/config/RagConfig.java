@@ -22,7 +22,6 @@ public class RagConfig {
     }
 
     @Bean
-    public ChunkComposer chunkComposer() {
-        return new ChunkComposer(maxChunkSize, overlap, minChunkSize);
+    public ChunkComposer chunkComposer() {return new ChunkComposer(maxChunkSize, overlap, minChunkSize);
     }
 }

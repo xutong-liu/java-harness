@@ -28,6 +28,11 @@ public class MilvusConfig {
 
     @Value("${spring.ai.vectorstore.milvus.embeddingDimension:1024}")
     private int embeddingDimension;
+    @Value("${spring.ai.vectorstore.milvus.indexType:IVF_FLAT}")
+    private String indexType;
+
+    @Value("${spring.ai.vectorstore.milvus.metricType:COSINE}")
+    private String metricType;
 
     @Bean
     public MilvusServiceClient milvusServiceClient() {

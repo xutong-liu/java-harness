@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 public class EmbeddingConfig {
     @Bean
     public EmbeddingModel embeddingModel(AgentTextProperties props) {
+
         OpenAiApi api= OpenAiApi.builder()
                 .baseUrl(props.getBaseUrl())
                 .apiKey("lm-studio")

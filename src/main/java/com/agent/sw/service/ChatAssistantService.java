@@ -39,7 +39,7 @@ public class ChatAssistantService extends AbstractAgentService {
 
     @Override
     protected boolean enableRag() {
-        return false;
+        return true;
     }
 
     @Override

@@ -56,6 +56,10 @@ public abstract class AbstractAgentService {
     protected abstract String keyMemoryPrefix();
 //    最大承受的token数量
     protected abstract int compressThreshold();
+//    压缩的时候保留最后多少token的消息
+    protected int retainTokens(){
+        return 2000;
+    };
 
 //把用户的消息提交到对应的队列里面
     public final void submit(String sessionId, String question) {
@@ -92,15 +96,17 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
 
             String answer = "";
             try {
+                //                如果不需要rag,则把rag工具从工具箱里面给剔除
+                List<String> exclude = enableRag() ? List.of() : List.of("searchKnowledge");
 //        判断是否需要记忆
                 if (useMemory) {
                     //        拿取业务的上下文
                     history = memoryStore.getMemory(memoryKey);
-//                    TODO
                     log.info("[MEM-READ] 历史 {} 条", history.size());
                     //      根据业务上面的要求开始压缩
                     List<AgentMessage> compressed = llmCompressor.compressMessages(
-                            history, bound, compressExtraPrompt(), compressThreshold());
+                            history, bound, compressExtraPrompt(), compressThreshold(),retainTokens ()
+                    ,systemPrompt(),toolScanner.getToolDefinitions(serviceName(),exclude),outputSchema());
                     //        成功压缩小之后替换原先的上下文
                     if (compressed.size() < history.size()) {
                         memoryStore.replaceMemory(memoryKey, compressed);
@@ -151,7 +157,7 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
                         serviceName(),
                         systemPrompt(),
                         question,
-                        toolScanner.getToolDefinitions(serviceName()),
+                        toolScanner.getToolDefinitions(serviceName(),exclude),
                         schema,
                         history,
                         bound,
@@ -162,7 +168,6 @@ while ((question = redisUserMessages.getUserMessages(keyUserMessagesPrefix() + s
               log.info("[MEM-A] 本轮 answer 前50字={}", answer.length() > 50 ? answer.substring(0, 50) : answer);
                 // 写入记忆
                 if (useMemory) {
-                    //                        TODO
                     log.info("[MEM-W] 写入 user={} / assistant前50字={}", question, answer.substring(0, Math.min(50, answer.length())));
                     memoryStore.appendMemory(memoryKey, AgentMessage.user(question));
                     memoryStore.appendMemory(memoryKey, AgentMessage.assistant(answer));

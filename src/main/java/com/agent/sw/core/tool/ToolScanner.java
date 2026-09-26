@@ -100,15 +100,37 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
         }
     }
     /*
-        * 取某业务可用的工具(通用 default + 该业务专属)
-        * @param
+        * 按业务名拿工具清单，并排除指定工具
+        * @param 
         * @return
         * */
-    public List<Map<String, Object>> getToolDefinitions(String biz) {
+    public List<Map<String, Object>> getToolDefinitions(String biz, List<String> excludeToolNames) {
         List<Map<String, Object>> result = new ArrayList<>();
         result.addAll(toolsByBiz.getOrDefault("default", Collections.emptyList()));
         result.addAll(toolsByBiz.getOrDefault(biz, Collections.emptyList()));
+
+        if (excludeToolNames == null || excludeToolNames.isEmpty()) {
+            return result;
+        }
+        // 过滤（内部还是得解析，但只在一处）
+        result.removeIf(t -> excludeToolNames.contains(extractToolNameFromSchema(t)));
         return result;
+    }
+/*
+    * 从工具 schema 中提取工具名
+    * @param 
+    * @return
+    * */
+    private String extractToolNameFromSchema(Map<String, Object> t) {
+        if (t == null) {
+            return "";
+        }
+        Object function = t.get("function");
+        if (!(function instanceof Map)) {
+            return "";
+        }
+        Object name = ((Map<String, Object>) function).get("name");
+        return name == null ? "" : name.toString();
     }
 
     /*
