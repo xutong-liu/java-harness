@@ -18,10 +18,11 @@ public class EmbeddingConfig {
                 .baseUrl(props.getBaseUrl())
                 .apiKey("lm-studio")
                 .build();
+
         OpenAiEmbeddingOptions options = OpenAiEmbeddingOptions.builder()
                 .model(props.getModel())
                 .build();
-        
+
      return new OpenAiEmbeddingModel(api, MetadataMode.EMBED, options);
     }
 }

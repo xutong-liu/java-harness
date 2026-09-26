@@ -35,6 +35,7 @@ public class ChatController {
 
         // ★ 必须异步跑，否则会阻塞 Tomcat 线程，数据发不出去
         new Thread(() -> {
+
             try {
                 chatAssistantService.chat(sessionId,sink);
                 emitter.complete();

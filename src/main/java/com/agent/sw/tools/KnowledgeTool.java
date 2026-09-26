@@ -34,14 +34,19 @@ public class KnowledgeTool {
             List<Document> documents = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(query)
-                            .topK(3)
-                            .similarityThreshold(0.4)
+                            .topK(100)
+                            .similarityThreshold(0.0)
                             .build()
             );
             if (documents == null || documents.isEmpty()) {
              log.info("[RAG-检索] query={} 无命中", query);
              return "知识库中未找到与「" + query + "」相关的内容";
             }
+               for (Document doc : documents) {
+                   log.info("metadata={}", doc.getMetadata());
+                   Object value = doc.getMetadata().get("distance");   // ★ 数值在这
+                   log.info("value={}", value);
+               }
             log.info("[RAG-检索] query={} 命中 {} 条", query, documents.size());
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < documents.size(); i++) {

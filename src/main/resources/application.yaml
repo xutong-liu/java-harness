@@ -30,7 +30,7 @@ rag:
     max-chunk-size: 500
     overlap: 50
     min-chunk-size: 10
-  load: false
+  load: true
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -45,7 +45,7 @@ agent:
     base-url: http://127.0.0.1:1234
     model: text-embedding-bge-m3
   vector-store:
-    type: simple
+    type: biz
     path: ${user.home}/.agent-switch/data/vector.json
 
 weather:
