@@ -50,6 +50,7 @@ public class RagKnowledgeService{
             if (doc.getText() != null) {
                 pieces = splitter.split(doc.getText(),0);
             }
+
             log.info("[RAG-切分] source={} 共 {} 块", sourceName, pieces.size());
 
             //  组装
@@ -58,7 +59,6 @@ public class RagKnowledgeService{
 
             // 入库（内部自动向量化）
             vectorStore.add(chunks);
-
             return chunks.size();
         } finally {
             BizContext.clear();

@@ -2,6 +2,7 @@ package com.agent.sw.controller;
 
 import com.agent.sw.service.ChatAssistantService;
 import com.agent.sw.core.hook.events.AgentEvent;
+import com.agent.sw.util.BizContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class ChatController {
     ChatAssistantService chatAssistantService;
 
     @GetMapping(value = "/api/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@RequestParam String sessionId){
+    public SseEmitter stream(@RequestParam String sessionId,@RequestParam(defaultValue = "对话助手") String biz){
         // 0 = 不超时（默认 30s 会自动断开）
         SseEmitter emitter = new SseEmitter(0L);
 
@@ -35,12 +36,14 @@ public class ChatController {
 
         // ★ 必须异步跑，否则会阻塞 Tomcat 线程，数据发不出去
         new Thread(() -> {
-
+            BizContext.set(biz);
             try {
                 chatAssistantService.chat(sessionId,sink);
                 emitter.complete();
             } catch (Exception e) {
                 emitter.completeWithError(e);
+            }finally {
+                BizContext.clear();
             }
         }).start();
 

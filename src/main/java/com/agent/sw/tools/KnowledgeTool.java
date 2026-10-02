@@ -34,7 +34,7 @@ public class KnowledgeTool {
             List<Document> documents = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(query)
-                            .topK(100)
+                            .topK(3)
                             .similarityThreshold(0.0)
                             .build()
             );
@@ -44,7 +44,7 @@ public class KnowledgeTool {
             }
                for (Document doc : documents) {
                    log.info("metadata={}", doc.getMetadata());
-                   Object value = doc.getMetadata().get("distance");   // ★ 数值在这
+                   Object value = doc.getMetadata().get("similarity");   // ★ 数值在这
                    log.info("value={}", value);
                }
             log.info("[RAG-检索] query={} 命中 {} 条", query, documents.size());

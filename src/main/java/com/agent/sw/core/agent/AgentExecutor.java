@@ -8,6 +8,7 @@ import com.agent.sw.core.llm.LlmClient;
 import com.agent.sw.core.model.AgentMessage;
 import com.agent.sw.core.tool.ToolInvoker;
 import com.agent.sw.core.tool.ToolScanner;
+import com.agent.sw.util.BizContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -167,15 +168,19 @@ public class AgentExecutor {
                     // 用来存放线程池里面的任务
                     List<CompletableFuture<ToolExecResult>>futures=new ArrayList<>();
                     for (AgentMessage.ToolCall toolCall : response.getToolCalls()) {
+                        String biz = BizContext.get();
                         //把任务放到线程池里面运行
                         CompletableFuture<ToolExecResult> future = CompletableFuture.supplyAsync(
                                 () -> {
                                     long t0 = System.currentTimeMillis();
+                                    BizContext.set(biz);
                                     String result;
                                     try {
                                         result = toolInvoker.invoke(toolCall);
                                     } catch (Exception e) {
                                         result = "错误：工具执行异常 " + e.getMessage();
+                                    }finally {
+                                        BizContext.clear();
                                     }
                                     return new ToolExecResult(toolCall, result, System.currentTimeMillis() - t0);
                                 }, toolExecutor);
