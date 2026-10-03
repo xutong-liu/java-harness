@@ -158,7 +158,6 @@ while ((question = sqliteUserMessages.getUserMessages(keyUserMessagesPrefix() + 
                         pendingFunction);
 //        根据schema结构是否为空,来返回不同情况,如果最后返回schema结构为空.则不解析,反之则进行解析
                 answer = (schema == null) ? raw : parseResult(raw);
-//                TODO
               log.info("[MEM-A] 本轮 answer 前50字={}", answer.length() > 50 ? answer.substring(0, 50) : answer);
                 // 写入记忆
                 if (useMemory) {

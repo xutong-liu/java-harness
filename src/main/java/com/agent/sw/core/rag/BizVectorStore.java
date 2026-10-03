@@ -11,7 +11,6 @@ import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,7 +90,9 @@ public class BizVectorStore implements VectorStore {
             Map<String, Object> c = new LinkedHashMap<>();
               c.put("text", doc.getText());
             //      将内容向量化
-              c.put("embedding",toList(embeddingModel.embed(doc.getText())));
+                String embedSource = String.valueOf(
+                        doc.getMetadata().getOrDefault("embeddingText", doc.getText()));
+                c.put("embedding", toList(embeddingModel.embed(embedSource)));
               c.put("metadata", doc.getMetadata());
               chunks.add(c);
             }

@@ -36,7 +36,7 @@ public class ChunkComposer {
             return result;
         }
 
-        //        处理overlap
+        //     处理overlap
         for (int i = 1; i < pieces.size(); i++) {
             String prev = pieces.get(i - 1);
             String cur = pieces.get(i);
@@ -58,8 +58,6 @@ public class ChunkComposer {
             }
 //                拿取元数据
             Map<String, Object> meta = new HashMap<String, Object>(baseMeta);
-            meta.put("chunkIndex", i);
-            meta.put("chunkLength", trimmed.length());
             result.add(new Document(trimmed, meta));
         }
         return result;

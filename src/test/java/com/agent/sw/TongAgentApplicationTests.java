@@ -23,8 +23,5 @@ class TongAgentApplicationTests {
     private ImageDescriber  imageDescriber;
     @Test
     void contextLoads() throws IOException {
-        byte[] bytes = Files.readAllBytes(Path.of("D:/desktop/picture/materials/1328053_waifu2x_2x_3n_png.png"));
-        String content = imageDescriber.chatWithImage(bytes, "png");
-        System.out.println(content);
     }
 }

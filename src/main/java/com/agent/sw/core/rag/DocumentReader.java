@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.tika.TikaDocumentReader;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import java.util.HashMap;
@@ -13,35 +14,25 @@ import java.util.Map;
 @Slf4j
 @Component
 public class DocumentReader {
+    @Autowired
+    private DocxParser docxParser;
+    
+    /*
+        * 文档解析入口：按扩展名分派到具体解析器
+        * @param 
+        * @return 统一产出 List<Piece>
+        * */
+    public List<Piece> read(Resource resource, String sourceName) {
 
-    /**
-     * 读文件 → 合并多页 → 组装成 1 个 Document
-     * 支持 pdf / docx / txt / md 等
-     */
-    public Document read(Resource resource, String sourceName) {
+        String name = sourceName == null ? "" : sourceName.toLowerCase();
 
-        List<Document> docs = new TikaDocumentReader(resource).get();
-
-        // 合并多页,用 \n\n 连接
-        StringBuilder sb = new StringBuilder();
-        for (Document d : docs) {
-            String t = d.getText();
-            if (t == null || t.isBlank()) continue;
-            sb.append(t).append("\n\n");
-        }
-        // 继承第一页的元数据
-        Map<String, Object> meta = new HashMap<>();
-        if (!docs.isEmpty()) {
-            meta.putAll(docs.get(0).getMetadata());
-        }
-        meta.put("source", sourceName);
-        // 提取好整个文件的文本
-        String fullText = sb.toString();
-        log.info("[RAG-解析] source={} 页数={} 合并后字符数={}", sourceName, docs.size(), fullText.length());
-        if (fullText.length() < 50) {
-            log.warn("[RAG-解析] 文本量过少（{} 字符），请检查文件内容", fullText.length());
+        if (name.endsWith(".docx")) {
+            return docxParser.parse(resource, sourceName);
         }
 
-        return new Document(fullText, meta);
+        // TODO: .pdf → PdfParser
+        // TODO: .txt / .md → TextParser（或暂时用 Tika 兜底）
+
+        throw new UnsupportedOperationException("暂不支持的文档格式: " + sourceName);
     }
 }

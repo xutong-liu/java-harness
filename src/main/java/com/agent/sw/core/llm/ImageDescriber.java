@@ -19,7 +19,7 @@ public class ImageDescriber {
     private AgentProperties agentProperties;
     private static final Set<String> SUPPORTED_FORMATS = Set.of("png", "jpeg", "jpg", "gif", "webp");
 
-    public String chatWithImage(byte[] imageBytes,String format) {
+    public String describe(byte[] imageBytes,String format,String contextBefore,String contextAfter) {
         // 格式清洗 + 校验
         format = format == null ? "" : format.replace(".", "").toLowerCase();
         if (!SUPPORTED_FORMATS.contains(format)) {
@@ -27,9 +27,20 @@ public class ImageDescriber {
             return null;
         }
         String b64= Base64.getEncoder().encodeToString(imageBytes);
+        String before = contextBefore == null ? "" : contextBefore;
+        String after  = contextAfter == null ? "" : contextAfter;
 //        组装给模型发送的请求
         List<Map<String, Object>> content=List.of(
-            Map.of("type","text","text","请详细描述这张图片的内容、数据和结构。"),
+            Map.of("type","text","text","这张图片出现在以下文档中：\n" +
+                    "\n" +
+                    "【前文】\n" +
+                    before +
+                    "\n" +
+                    "【后文】\n" +
+                    after+
+                    "\n" +
+                    "请用 100-150字描述这张图片。\n" +
+                    "如果图中有文字，请完整提取；如果有表格数据，用 Markdown 输出。\n"),
             Map.of("type", "image_url","image_url",Map.of("url","data:image/" + format + ";base64," + b64))
         );
         Map<String, Object> message = Map.of("role", "user", "content", content);

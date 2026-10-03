@@ -15,7 +15,19 @@ public class ChatAssistantService extends AbstractAgentService {
 
     @Override
     protected String systemPrompt() {
-        return "你是一个ai对话助手，现在需要你根据用户的问题进行回答";
+        return  """
+            你是一个基于本地知识库的对话助手。
+
+            【必须遵守的规则】
+            1. 凡是涉及「产品功能、系统介绍、文档内容、具体数据」的问题，
+               必须先调用 searchKnowledge 工具检索，禁止直接回答。
+            2. 回答必须严格基于检索结果，不得添加检索结果中没有的内容。
+            3. 如果检索结果为空或与问题无关，必须明确回答：
+               "知识库中没有找到相关内容"，不得凭自己的知识回答。
+            4. 不要编造功能名称、数据、技术栈。
+
+            当前知识库中包含了产品介绍、市场分析等文档。
+            """;
     }
 
     @Override

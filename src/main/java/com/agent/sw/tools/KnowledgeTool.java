@@ -22,9 +22,8 @@ public class KnowledgeTool {
 
            @AgentTool(
                    toolName = "searchKnowledge",
-                   description = "检索本地知识库，获取与用户问题相关的背景资料或事实信息。"
-                           + "当用户询问需要具体资料支撑的问题时使用。"
-                           + "不要用于天气查询、简单闲聊等不需要查资料的场景。",
+                   description = "检索本地知识库。凡涉及产品功能、系统介绍、文档内容的问题，"
+                           + "必须先调用此工具，不得凭记忆直接回答。",
                    biz = "default",
                    model = ExecutionMode.PARALLEL
            )
@@ -34,7 +33,7 @@ public class KnowledgeTool {
             List<Document> documents = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(query)
-                            .topK(3)
+                            .topK(10)
                             .similarityThreshold(0.0)
                             .build()
             );
@@ -44,7 +43,7 @@ public class KnowledgeTool {
             }
                for (Document doc : documents) {
                    log.info("metadata={}", doc.getMetadata());
-                   Object value = doc.getMetadata().get("similarity");   // ★ 数值在这
+                   Object value = doc.getMetadata().get("similarity");
                    log.info("value={}", value);
                }
             log.info("[RAG-检索] query={} 命中 {} 条", query, documents.size());
