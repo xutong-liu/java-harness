@@ -5,7 +5,7 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.agent.sw.properties.AgentProperties;
+import com.agent.sw.model.LlmConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -16,7 +16,7 @@ import java.util.*;
 @Slf4j
 public class ImageDescriber {
     @Autowired
-    private AgentProperties agentProperties;
+    private LlmConfigStore configStore;
     private static final Set<String> SUPPORTED_FORMATS = Set.of("png", "jpeg", "jpg", "gif", "webp");
 
     public String describe(byte[] imageBytes,String format,String contextBefore,String contextAfter) {
@@ -45,13 +45,19 @@ public class ImageDescriber {
         );
         Map<String, Object> message = Map.of("role", "user", "content", content);
         LinkedHashMap<String, Object> body = new LinkedHashMap<>();
-        body.put("model", agentProperties.getModel());
+        LlmConfig cfg = configStore.getChat();
+        String model    = cfg.getModel();
+        String baseUrl  = cfg.getBaseUrl();
+        Double temperature = cfg.getTemperature();
+        Integer maxTokens  = cfg.getMaxTokens();
+        body.put("model", model);
         body.put("messages", List.of(message));
-        body.put("max_tokens", 4096);
+        body.put("max_tokens", maxTokens);
         String requestBodyJson = JSONUtil.toJsonStr(body);
         String jsonStr = JSONUtil.formatJsonStr(requestBodyJson);
 //        发送请求
-            try(HttpResponse response = HttpRequest.post(agentProperties.getBaseUrl() + "/chat/completions")
+            try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
+                    .header("Authorization", "Bearer " + cfg.getApiKey())
                     .header("Content-Type", "application/json")
                     .charset(StandardCharsets.UTF_8)
                     .body(requestBodyJson)

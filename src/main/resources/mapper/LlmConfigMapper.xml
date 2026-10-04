@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agent.sw.mapper.LlmConfigMapper">
+
+    <resultMap id="LlmConfigMap" type="com.agent.sw.model.LlmConfig">
+        <id     property="id"          column="id"/>
+        <result property="biz"         column="biz"/>
+        <result property="slot"        column="slot"/>
+        <result property="provider"    column="provider"/>
+        <result property="protocol"    column="protocol"/>
+        <result property="baseUrl"     column="base_url"/>
+        <result property="model"       column="model"/>
+        <result property="apiKey"      column="api_key"/>
+        <result property="temperature" column="temperature"/>
+        <result property="maxTokens"   column="max_tokens"/>
+        <result property="updatedAt"   column="updated_at"/>
+    </resultMap>
+
+<!-- 根据业务和模型类型去查询  -->
+    <select id="select" resultMap="LlmConfigMap">
+        SELECT * FROM llm_config
+        WHERE slot = #{slot}
+          AND (biz = #{biz} OR biz = '')
+        ORDER BY CASE WHEN biz = #{biz} AND biz &lt;&gt; '' THEN 0 ELSE 1 END
+        LIMIT 1
+    </select>
+
+    <!-- 查某槽位下所有配置） -->
+    <select id="selectBySlot" resultMap="LlmConfigMap">
+        SELECT * FROM llm_config
+        WHERE slot = #{slot}
+        ORDER BY biz
+    </select>
+
+    <!-- 查全部配置 -->
+    <select id="selectAll" resultMap="LlmConfigMap">
+        SELECT * FROM llm_config
+        ORDER BY slot, biz
+    </select>
+
+    <!-- 存在则更新，不存在则插入 -->
+    <insert id="insert">
+        INSERT INTO llm_config
+        (biz, slot, provider, protocol, base_url, model,
+         api_key, temperature, max_tokens, updated_at)
+        VALUES
+            (#{cfg.biz}, #{cfg.slot}, #{cfg.provider}, #{cfg.protocol},
+             #{cfg.baseUrl}, #{cfg.model}, #{cfg.apiKey},
+             #{cfg.temperature}, #{cfg.maxTokens},
+             datetime('now', 'localtime'))
+        ON CONFLICT(biz, slot) DO UPDATE SET
+                                             provider    = excluded.provider,
+                                             protocol    = excluded.protocol,
+                                             base_url    = excluded.base_url,
+                                             model       = excluded.model,
+                                             api_key     = excluded.api_key,
+                                             temperature = excluded.temperature,
+                                             max_tokens  = excluded.max_tokens,
+                                             updated_at  = excluded.updated_at
+    </insert>
+
+    <!-- 根据业务和模型类型来删除 -->
+    <delete id="delete">
+        DELETE FROM llm_config
+        WHERE slot = #{slot} AND biz = #{biz}
+    </delete>
+
+</mapper>

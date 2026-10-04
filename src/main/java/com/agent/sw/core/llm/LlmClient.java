@@ -7,7 +7,7 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
-import com.agent.sw.properties.AgentProperties;
+import com.agent.sw.model.LlmConfig;
 import com.agent.sw.core.model.AgentMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,14 +28,15 @@ import java.util.function.Consumer;
 @Slf4j
 public class LlmClient {
     @Autowired
-    private AgentProperties agentProperties;
+    private LlmConfigStore configStore;
     // 用于给模型发送消息,然后拿取模型回复的文本内容
     public String chat(List<AgentMessage> messages) {
 //        参数配置
-        String model = agentProperties.getModel();
-        String baseUrl = agentProperties.getBaseUrl();
-        Double temperature = 0.3;
-        Integer maxTokens = 4096;
+        LlmConfig cfg = configStore.getChat();
+        String model    = cfg.getModel();
+        String baseUrl  = cfg.getBaseUrl();
+        Double temperature = cfg.getTemperature();
+        Integer maxTokens  = cfg.getMaxTokens();
         boolean stream = false;
 //        调用 LLM 模型,携带参数给模型
         LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
@@ -50,6 +51,7 @@ public class LlmClient {
 //        发送请求
         try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
                 .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
                 .timeout(120000)
@@ -85,10 +87,11 @@ public class LlmClient {
     * */
     public String chatWithFormat(List<AgentMessage> messages, Map<String, Object> schema) {
         //        参数配置
-        String model = agentProperties.getModel();
-        String baseUrl = agentProperties.getBaseUrl();
-        Double temperature = 0.3;
-        Integer maxTokens = 4096;
+        LlmConfig cfg = configStore.getChat();
+        String model    = cfg.getModel();
+        String baseUrl  = cfg.getBaseUrl();
+        Double temperature = cfg.getTemperature();
+        Integer maxTokens  = cfg.getMaxTokens();
         boolean stream = false;
 //        调用 LLM 模型,携带参数给模型
         LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
@@ -152,10 +155,11 @@ public class LlmClient {
 
     public AgentMessage chatWithStreamTool(List<AgentMessage> messages, List<Map<String, Object>> tools,Consumer<AgentEvent> sink,boolean pushToken){
         //        参数配置
-        String model = agentProperties.getModel();
-        String baseUrl = agentProperties.getBaseUrl();
-        Double temperature = 0.3;
-        Integer maxTokens = 4096;
+        LlmConfig cfg = configStore.getChat();
+        String model    = cfg.getModel();
+        String baseUrl  = cfg.getBaseUrl();
+        Double temperature = cfg.getTemperature();
+        Integer maxTokens  = cfg.getMaxTokens();
         boolean stream = true;
 //        调用 LLM 模型,携带参数给模型
         LinkedHashMap<String, Object> requestBody = new LinkedHashMap<>();
