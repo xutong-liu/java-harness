@@ -7,7 +7,7 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
-import com.agent.sw.model.LlmConfig;
+import com.agent.sw.core.model.LlmConfig;
 import com.agent.sw.core.model.AgentMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,6 +110,7 @@ public class LlmClient {
         // 发送请求
         try(HttpResponse response = HttpRequest.post(baseUrl + "/chat/completions")
                 .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
                 .timeout(120000)
@@ -182,6 +183,7 @@ public class LlmClient {
         // 发送请求
         try(HttpResponse bodyStream = HttpRequest.post(baseUrl + "/chat/completions")
                 .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
                 .timeout(120000)

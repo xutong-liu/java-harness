@@ -1,11 +1,9 @@
 package com.agent.sw.core.llm;
 
 import com.agent.sw.mapper.LlmConfigMapper;
-import com.agent.sw.model.LlmConfig;
+import com.agent.sw.core.model.LlmConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @Slf4j

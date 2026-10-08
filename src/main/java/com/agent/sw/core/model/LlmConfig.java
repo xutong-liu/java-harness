@@ -1,4 +1,4 @@
-package com.agent.sw.model;
+package com.agent.sw.core.model;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

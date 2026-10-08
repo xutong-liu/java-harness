@@ -1,6 +1,6 @@
 package com.agent.sw.mapper;
 
-import com.agent.sw.model.LlmConfig;
+import com.agent.sw.core.model.LlmConfig;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

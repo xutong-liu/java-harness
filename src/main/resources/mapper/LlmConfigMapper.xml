@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agent.sw.mapper.LlmConfigMapper">
 
-    <resultMap id="LlmConfigMap" type="com.agent.sw.model.LlmConfig">
+    <resultMap id="LlmConfigMap" type="com.agent.sw.core.model.LlmConfig">
         <id     property="id"          column="id"/>
         <result property="biz"         column="biz"/>
         <result property="slot"        column="slot"/>
