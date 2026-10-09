@@ -25,7 +25,7 @@ public class RagLoaderConfig {
             // ★ 要灌的文件列表（两个文档测试）
             List<String> files = List.of(
                     "D:/desktop/实践报告_洛阳抗战遗址保护与红色文化传承调研.docx",
-                    "D:/desktop/产品功能介绍(1).docx"
+                    "D:/desktop/我的简历 (5).pdf"
             );
 
             for (String f : files) {

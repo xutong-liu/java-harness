@@ -22,8 +22,13 @@ public class KnowledgeTool {
 
            @AgentTool(
                    toolName = "searchKnowledge",
-                   description = "检索本地知识库。凡涉及产品功能、系统介绍、文档内容的问题，"
-                           + "必须先调用此工具，不得凭记忆直接回答。",
+                  description = """
+                  检索当前智能体已接入的知识库，返回与 query 相关的资料片段。
+                  用户询问文件、文档、知识库中的事实或数据，或要求总结、比较、查找资料时调用。
+                  不确定某份资料是否存在时，也先检索，不要根据知识库用途猜测。
+                  query 应写成完整的问题，并包含重要实体、文件名和要查找的信息。
+                  普通闲聊或不依赖接入资料的问题无需调用。
+                  """,
                    biz = "default",
                    model = ExecutionMode.PARALLEL
            )

@@ -1,22 +1,21 @@
 package com.agent.sw.core.rag;
 
 import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.ai.document.Document;
-import org.springframework.ai.reader.tika.TikaDocumentReader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Component
 public class DocumentReader {
     @Autowired
     private DocxParser docxParser;
-    
+    @Autowired
+    private PdfParser pdfParser;
+    @Autowired
+    private TxtParser txtParser;
+
     /*
         * 文档解析入口：按扩展名分派到具体解析器
         * @param 
@@ -25,14 +24,18 @@ public class DocumentReader {
     public List<Piece> read(Resource resource, String sourceName) {
 
         String name = sourceName == null ? "" : sourceName.toLowerCase();
-
+        //word的解析
         if (name.endsWith(".docx")) {
             return docxParser.parse(resource, sourceName);
         }
-
-        // TODO: .pdf → PdfParser
-        // TODO: .txt / .md → TextParser（或暂时用 Tika 兜底）
-
+        //pdf的解析
+        if (name.endsWith(".pdf")) {
+            return pdfParser.parse(resource, sourceName);
+        }
+        // txt文本的解析9
+        if (name.endsWith(".txt")) {
+            return txtParser.parse(resource, sourceName);
+        }
         throw new UnsupportedOperationException("暂不支持的文档格式: " + sourceName);
     }
 }
