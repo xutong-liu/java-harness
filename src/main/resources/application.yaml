@@ -2,6 +2,10 @@ server:
   port: 8080
 
 spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
   profiles:
     active: real-password
   application:
@@ -39,6 +43,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 agent:
+  workspace: ${user.home}/.agent-switch
   embedding:
     base-url: http://127.0.0.1:1234
     model: text-embedding-bge-m3

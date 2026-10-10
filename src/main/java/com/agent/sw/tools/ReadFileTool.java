@@ -1,0 +1,171 @@
+package com.agent.sw.tools;
+
+import com.agent.sw.core.annotation.AgentTool;
+import com.agent.sw.core.annotation.ToolParam;
+import com.agent.sw.core.llm.ImageDescriber;
+import com.agent.sw.core.rag.DocumentReader;
+import com.agent.sw.core.rag.Piece;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.stereotype.Component;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+@Component
+@Slf4j
+public class ReadFileTool {
+
+    @Autowired
+    private DocumentReader documentReader;
+    @Autowired
+    private ImageDescriber imageDescriber;
+
+    //规定允许agent的读取目录
+    @Value("${agent.workspace:${user.dir}}")
+    private String workspace;
+
+    //不需要解析的文件后缀
+    private static final Set<String> TEXT_EXTENSIONS = Set.of(
+            ".txt", ".md", ".html", ".htm", ".java", ".xml",
+            ".yml", ".yaml", ".json", ".properties"
+    );
+
+    /*
+     * 智能体的读取工具
+     * @param 文件路径，开始行数，限制读取行数(后面两个参数用于文件大，批量读取)
+     * @return 读取后的文本内容
+     * */
+    @AgentTool(
+            toolName = "readFile",
+            description = "读取文件内容。支持常见文本文件、Word 和 PDF。",
+            biz = "default"
+    )
+    public String readFile(
+            @ToolParam(name = "path", value = "要读取的文件路径", required = true)
+            String path,
+
+            @ToolParam(name = "offset", value = "起始行号，从 1 开始；默认 1", required = false)
+            Integer offset,
+
+            @ToolParam(name = "limit", value = "最多读取多少行；默认 200", required = false)
+            Integer limit
+    ) {
+        try {
+            Path root = Path.of(workspace).toRealPath();
+            Path inputPath = Path.of(path);
+
+            // 这个版本只接收相对路径
+            if (inputPath.isAbsolute()) {
+                return "错误：请传工作区内的相对路径";
+            }
+
+            // 解析出文件的真实路径
+            Path file = root.resolve(inputPath).toRealPath();
+
+            // 确认文件没有越出工作区
+            if (!file.startsWith(root)) {
+                return "错误：只能读取工作区目录内的文件";
+            }
+
+            //判断整个文件是不是目录
+            if (!Files.isRegularFile(file)) {
+                return "错误：目标不是普通文件";
+            }
+
+            //提取文件名字转化为小写
+            String fileName = file.getFileName()
+                    .toString()
+                    .toLowerCase(Locale.ROOT);
+            
+            //查看是否为非解析的文件
+            if (TEXT_EXTENSIONS.stream().
+                    anyMatch(extension -> fileName.endsWith(extension))) {
+
+                //普通文件不需要解析直接读取
+                return readTextFile(file);
+
+            }
+
+            if (fileName.endsWith(".docx") || fileName.endsWith(".pdf")) {
+
+                //需要进行进行再读取的文件
+                return readParsedDocument(file, fileName);
+
+            }
+            return "错误：暂不支持此文件类型";
+        } catch (IOException e) {
+            return "错误：读取文件失败，" + e.getMessage();
+        } catch (Exception e) {
+            return "错误：处理文件失败，" + e.getMessage();
+        }
+    }
+    /*
+        * 提取不需要解析文件的文本
+        * @param 
+        * @return
+        * */
+    private String readTextFile(Path file) throws IOException {
+        //用于拿取总的文本提取
+        StringBuilder content  = new StringBuilder();
+        //打开文件，并读取文件
+        try (InputStream input = Files.newInputStream(file);
+             InputStreamReader inputReader =
+                     new InputStreamReader(input, StandardCharsets.UTF_8);
+             BufferedReader reader = new BufferedReader(inputReader)){
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+
+                content.append(line);
+
+                //此根据不同的操作系统，会添加不同形式的换行符
+                content.append(System.lineSeparator());
+            }
+        }
+        return content.toString();
+    }
+    /*
+        * 提取需要解析文件的文本
+        * @param 
+        * @return
+        * */
+    private String readParsedDocument(Path file, String fileName) {
+
+        List<Piece> pieces = documentReader.read(
+                new FileSystemResource(file),
+                fileName
+        );
+
+        StringBuilder content = new StringBuilder();
+        for (Piece piece : pieces) {
+            if (piece instanceof Piece.Text text) {
+                content.append(text.text()).append(System.lineSeparator());
+            } else if (piece instanceof Piece.Table table) {
+                content.append(table.markdown()).append(System.lineSeparator());
+            } else if (piece instanceof Piece.Image image) {
+                String description = imageDescriber.describe(
+                        image.bytes(),
+                        image.format(),
+                        image.contextBefore(),
+                        image.contextAfter()
+                );
+
+                content.append("【图片描述】")
+                        .append(description)
+                        .append(System.lineSeparator());
+            }
+        }
+        return content.toString();
+    }
+}

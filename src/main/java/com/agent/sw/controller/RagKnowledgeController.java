@@ -9,6 +9,5 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class RagKnowledgeController {
     @Autowired
-    private RagKnowledgeService  ragKnowledgeService;
-
+    private RagKnowledgeService ragKnowledgeService;
 }
