@@ -1,15 +1,21 @@
 (() => {
-  const accepted = ".txt,.md,.html,.htm,.java,.xml,.yml,.yaml,.json,.properties,.docx,.pdf";
+  const accepted = ".txt,.md,.html,.htm,.csv,.tsv,.log,.toml,.ini,.conf,.py,.js,.ts,.kt,.sh,.sql,.java,.xml,.yml,.yaml,.json,.properties,.docx,.pdf";
   let input;
+
+  function announceUpload(phase) {
+    window.dispatchEvent(new CustomEvent("agent-switch:upload", { detail: { phase } }));
+  }
 
   async function upload(file, row) {
     if (!file) return;
+    const button = row.querySelector("[data-file-upload]");
+    if (!button || button.disabled) return;
     const form = new FormData();
     form.append("file", file);
-    const button = row.querySelector("[data-file-upload]");
     const oldLabel = button.textContent;
     button.disabled = true;
     button.textContent = "上传中…";
+    announceUpload("start");
     try {
       const response = await fetch("/api/files/upload", { method: "POST", body: form });
       const result = await response.json();
@@ -19,10 +25,12 @@
       textarea.dispatchEvent(new Event("input", { bubbles: true }));
       textarea.focus();
       button.textContent = "已添加文件";
+      announceUpload("success");
       window.setTimeout(() => { button.textContent = oldLabel; }, 1800);
     } catch (error) {
       window.alert(error.message || "文件上传失败");
       button.textContent = oldLabel;
+      announceUpload("error");
     } finally {
       button.disabled = false;
       input.value = "";

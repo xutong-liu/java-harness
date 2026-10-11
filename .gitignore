@@ -33,8 +33,5 @@ build/
 ### VS Code ###
 .vscode/
 src/main/resources/application-real-password.yaml
-/src/main/resources/static/index.html
 /src/main/resources/static/assets/index-DUx1nJYG.css
 /src/main/resources/static/assets/index-DWW9Hysv.js
-/src/main/resources/static/assets/index-CXiwHMi7.css
-/src/main/resources/static/assets/index-KPC9vgPi.js

@@ -25,8 +25,10 @@ import java.util.UUID;
 public class FileUploadController {
 
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
-            ".txt", ".md", ".html", ".htm", ".java", ".xml", ".yml", ".yaml",
-            ".json", ".properties", ".docx", ".pdf"
+            ".txt", ".md", ".html", ".htm", ".csv", ".tsv", ".log",
+            ".toml", ".ini", ".conf", ".py", ".js", ".ts", ".kt", ".sh",
+            ".sql", ".java", ".xml", ".yml", ".yaml", ".json", ".properties",
+            ".docx", ".pdf"
     );
 
     @Value("${agent.workspace:${user.dir}}")

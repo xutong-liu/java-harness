@@ -1,0 +1,57 @@
+.agent-grok-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.agent-grok-disk {
+  --disk: #263142;
+  --sand-bg-base: #263142;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3a4a60;
+  border-radius: 12px;
+  background: var(--disk);
+  box-shadow: inset 0 -5px 12px #10172266;
+}
+
+.agent-grok-disk svg {
+  width: 36px;
+  height: 36px;
+  overflow: visible;
+  color-scheme: dark;
+}
+
+.agent-grok-label {
+  min-width: 36px;
+  color: var(--text-dim, #8b93a3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.agent-grok-status[data-state="thinking"] .agent-grok-disk,
+.agent-grok-status[data-state="loading"] .agent-grok-disk {
+  border-color: #4f8cff99;
+}
+
+.agent-grok-status[data-state="uploading"] .agent-grok-disk {
+  border-color: #f0b429aa;
+}
+
+.agent-grok-status[data-state="alerting"] .agent-grok-disk {
+  border-color: #f2545bcc;
+}
+
+@media (max-width: 720px) {
+  .agent-grok-label { display: none; }
+  .agent-grok-disk { width: 38px; height: 38px; }
+  .agent-grok-disk svg { width: 31px; height: 31px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-grok-status * { animation: none !important; transition: none !important; }
+}
