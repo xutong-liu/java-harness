@@ -4,6 +4,7 @@ package com.agent.sw.core.tool;
 import cn.hutool.json.JSONObject;
 import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.ExecutionMode;
+import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.annotation.ToolParam;
 
 import lombok.extern.slf4j.Slf4j;
@@ -79,6 +80,7 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
                    log.info("工具名称，{}",annotation.toolName());
                    log.info("备注，{}",annotation.description());
                     log.info("归属业务 {}",annotation.biz());
+                    log.info("权限为： {}",annotation.biz());
 //                    判断此工具的返回值是否为模型能够理解的字符串类型
                     if (tagetMethod.getReturnType() != String.class) {
                         throw new IllegalStateException("工具方法必须返回 String: " + tagetMethod.getName());
@@ -86,15 +88,20 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
 
                     Map<String, Object> schema = buildSchema(tagetMethod);
 
+//                    存入工具的的执行模式
                     ExecutionMode model = annotation.model();
+                    //存入此工具的执行权限
+                    PermissionDecision toolPermission = annotation.permission();
+
 //                    存业务名称，根据业务名称找到对应工具的信息
                     toolsByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(schema);
+
 //                    存业务名称，根据业务名称找到对应工具的名字
                     toolNamesByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(annotation.toolName());
+
 //                    存工具的使用手册(告诉java程序如何使用)
                     toolInvoker.register(annotation.toolName(),
-                            args -> invokeByReflection(bean, tagetMethod, args),model);
-
+                            args -> invokeByReflection(bean, tagetMethod, args),model,toolPermission);
                 }
             }
         }

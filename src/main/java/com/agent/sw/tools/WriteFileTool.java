@@ -1,11 +1,11 @@
 package com.agent.sw.tools;
 
 import com.agent.sw.core.annotation.AgentTool;
+import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.annotation.ToolParam;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -20,25 +20,23 @@ public class WriteFileTool {
     @Value("${agent.workspace:${user.dir}}")
     private String workspace;
 
+    /*
+        * 模型再工作区里面写东西，直接允许
+        * @param
+        * @return
+        *
+    */
     @AgentTool(
-            toolName = "writeFile",
+            toolName = "writeWorkspaceFile",
             description = """
-                    在目标文件夹中新建文本文件，不覆盖已有文件。
-                    用户指定文件夹时，将其绝对路径传给 directory；
-                    未指定文件夹时不传 directory，默认保存到工作区 generated 目录。
-                    用户指定文件名时按指定名称填写 fileName；
-                    未指定文件名时，根据内容生成合适的文件名并填写 fileName。
+                      此工具用于用户不指定目录
+                      根据内容生成合适的文件名；
+                      如果用户指定了文件名，则使用用户指定的名称。
                     """,
-            biz = "default"
+            biz = "default",
+            permission = PermissionDecision.ALLOW
     )
-    public String  writeFile(
-            @ToolParam(
-                    name = "directory",
-                    value = "目标文件夹的绝对路径；用户未指定时可不传",
-                    required = false
-            )
-            String directory,
-
+    public String  writeWorkspaceFile(
             @ToolParam(
                     name = "fileName",
                     value = "文件名，不包含目录；未指定时根据内容生成，如 项目总结.md",
@@ -70,8 +68,6 @@ public class WriteFileTool {
             //目标文件夹
             Path targetDirectory;
 
-            //先处理用户未指的的位置
-            if (directory == null || directory.isBlank()) {
                 //用户未指定，则使用默认路径
                 Path workspaceRoot = Path.of(workspace).toAbsolutePath().normalize();
                 Files.createDirectories(workspaceRoot);
@@ -86,23 +82,6 @@ public class WriteFileTool {
                 if (!targetDirectory.startsWith(realWorkspace)) {
                     return "错误：generated 目录位于工作区之外";
                 }
-            }
-            //处理用户指的的位置
-            else {
-                Path requestedDirectory = Path.of(directory).normalize();
-
-                //判断是否为绝对路径
-                if (!requestedDirectory.isAbsolute()) {
-                    return "错误：directory 必须是文件夹的绝对路径";
-                }
-
-                //不是工作区域，需要给前端发送
-
-                //不存在就创建
-                Files.createDirectories(requestedDirectory);
-                //不存在就保错
-                targetDirectory = requestedDirectory.toRealPath();
-            }
 
             //加上文件名字
             Path targetFile = targetDirectory.resolve(name);
@@ -111,7 +90,8 @@ public class WriteFileTool {
                     targetFile,
                     content,
                     StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING,
                     StandardOpenOption.WRITE
             );
             log.info("成功在{}里面写入目标文件", targetFile);
@@ -125,5 +105,101 @@ public class WriteFileTool {
         {
                 return "错误：写入文件失败，" + e.getMessage();
         }
+    }
+    /*
+        * 模型在非工作区里面写东西，这个需要询问用户
+        * @param
+        * @return
+        * */
+    @AgentTool(
+            toolName = "writeExternalFile",
+            description = """
+            用户明确指定了保存目录时，使用此工具保存文件。
+            directory 必须填写用户指定的目录，不要自行猜测或补充目录。
+            fileName 使用用户指定的文件名；未指定时，根据内容生成合适的文件名。
+            实际执行遵循应用配置的权限策略。
+            """,
+            biz = "default",
+            permission = PermissionDecision.ASK
+    )
+    public String  writeExternalFile(
+            @ToolParam(
+                    name = "directory",
+                    value = "用户明确指定的目标文件夹绝对路径",
+                    required = true
+            )
+            String directory,
+
+            @ToolParam(
+                    name = "fileName",
+                    value = "文件名，不包含目录；未指定时根据内容生成，如 项目总结.md",
+                    required = true
+            )
+            String fileName,
+
+            @ToolParam(
+                    name = "content",
+                    value = "要写入文件的完整文本",
+                    required = true
+            )
+            String content
+    )
+    {
+        if ( directory==null ||fileName == null || fileName.isBlank() || content == null) {
+            return "错误：directory、fileName 和 content 不能为空";
+        }
+
+        try {
+            //对文件名字进行检查，防止传../ 改变目标目录。
+            Path name = Path.of(fileName);
+            if (name.isAbsolute()
+                    || name.getNameCount() != 1
+                    || fileName.equals(".")
+                    || fileName.equals("..")) {
+                return "错误：fileName 不能包含目录路径";
+            }
+
+            //目标文件夹
+            Path targetDirectory;
+
+            //处理用户指定的位置
+            Path requestedDirectory = Path.of(directory).normalize();
+
+
+            //判断是否为绝对路径
+            if(!requestedDirectory.isAbsolute()){
+                return "错误：directory 必须是绝对路径";
+            }
+
+            //不存在就创建
+            Files.createDirectories(requestedDirectory);
+
+            //不存在就保存
+            targetDirectory = requestedDirectory.toRealPath();
+
+            //加上文件名字
+            Path targetFile = targetDirectory.resolve(name);
+
+            Files.writeString(
+                    targetFile,
+                    content,
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.WRITE
+            );
+
+            log.info("成功在{}里面写入目标文件", targetFile);
+            return "写入成功：" + targetFile;
+        }
+        catch (FileAlreadyExistsException e)
+        {
+            return "错误：文件已存在，不会覆盖";
+        }
+        catch (Exception e)
+        {
+            return "错误：写入文件失败，" + e.getMessage();
+        }
+
     }
 }

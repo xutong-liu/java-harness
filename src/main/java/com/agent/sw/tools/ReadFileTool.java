@@ -22,6 +22,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * 读工具，如果是harness的话用不上，写都写了留着吧
+ * 这个版本只能在规定的工作区内读取文件，且有指定的文件格式
+ * @author 刘旭彤
+ * @since 2026-10-18
+ */
+
 @Component
 @Slf4j
 public class ReadFileTool {
@@ -54,7 +61,7 @@ public class ReadFileTool {
             biz = "default"
     )
     public String readFile(
-            @ToolParam(name = "path", value = "要读取的文件路径", required = true)
+            @ToolParam(name = "path", value = "要读取的工作区内的相对路径", required = true)
             String path,
 
             @ToolParam(name = "offset", value = "起始行号，从 1 开始；默认 1", required = false)
