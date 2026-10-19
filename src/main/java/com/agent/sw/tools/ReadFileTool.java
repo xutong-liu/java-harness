@@ -1,5 +1,6 @@
 package com.agent.sw.tools;
 
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.ToolParam;
 import com.agent.sw.core.llm.ImageDescriber;
@@ -43,12 +44,7 @@ public class ReadFileTool {
     private String workspace;
 
     //不需要解析的文件后缀
-    private static final Set<String> TEXT_EXTENSIONS = Set.of(
-            ".txt", ".md", ".html", ".htm", ".csv", ".tsv", ".log",
-            ".toml", ".ini", ".conf", ".py", ".js", ".ts", ".kt",
-            ".sh", ".sql", ".java", ".xml", ".yml", ".yaml", ".json",
-            ".properties"
-    );
+    private static final Set<String> TEXT_EXTENSIONS = GlobalConstant.TEXT_FILE_EXTENSIONS;
 
     /*
      * 智能体的读取工具
@@ -76,7 +72,7 @@ public class ReadFileTool {
 
             // 这个版本只接收相对路径
             if (inputPath.isAbsolute()) {
-                return "错误：请传工作区内的相对路径";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"请传工作区内的相对路径";
             }
 
             // 解析出文件的真实路径
@@ -84,12 +80,12 @@ public class ReadFileTool {
 
             // 确认文件没有越出工作区
             if (!file.startsWith(root)) {
-                return "错误：只能读取工作区目录内的文件";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"只能读取工作区目录内的文件";
             }
 
             //判断整个文件是不是目录
             if (!Files.isRegularFile(file)) {
-                return "错误：目标不是普通文件";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"目标不是普通文件";
             }
 
             //提取文件名字转化为小写
@@ -112,11 +108,11 @@ public class ReadFileTool {
                 return readParsedDocument(file, fileName);
 
             }
-            return "错误：暂不支持此文件类型";
+            return GlobalConstant.TOOL_ERROR_PREFIX+"暂不支持此文件类型";
         } catch (IOException e) {
-            return "错误：读取文件失败，" + e.getMessage();
+            return GlobalConstant.TOOL_ERROR_PREFIX+"读取文件失败，" + e.getMessage();
         } catch (Exception e) {
-            return "错误：处理文件失败，" + e.getMessage();
+            return GlobalConstant.TOOL_ERROR_PREFIX+"处理文件失败，" + e.getMessage();
         }
     }
     /*

@@ -1,5 +1,6 @@
 package com.agent.sw.core.permission;
 
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.annotation.PermissionDecision;
 import org.springframework.stereotype.Component;
 
@@ -20,21 +21,22 @@ public class PermissionPolicy {
 
         // 没有权限配置时，默认拒绝。
         if (configuredPermission == null) {
-            return "默认权限设置没有启动！程序出错！！！";
+            return GlobalConstant.TOOL_ERROR_PREFIX+"默认权限设置没有启动！程序出错！！！";
         }
+
         switch (configuredPermission) {
             case DENY->{
 
-                return "你没使用这个工具的权限！！！！";
+                return GlobalConstant.HANDLE_DENY.get();
 
             }
             case ASK -> {
 
-                return null;
+                return GlobalConstant.HANDLE_ASK.get();
 
             }
             default -> {
-                return "没有"+configuredPermission+"这种权限!!!";
+                return GlobalConstant.HANDLE_DEFAULT.apply(configuredPermission);
             }
         }
 

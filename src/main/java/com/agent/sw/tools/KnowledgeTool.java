@@ -9,6 +9,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
 import java.util.List;
+import com.agent.sw.constant.GlobalConstant;
 
 
 @Component
@@ -38,8 +39,8 @@ public class KnowledgeTool {
             List<Document> documents = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(query)
-                            .topK(10)
-                            .similarityThreshold(0.0)
+                           .topK(GlobalConstant.KNOWLEDGE_TOP_K)
+                            .similarityThreshold(GlobalConstant.KNOWLEDGE_SIMILARITY_THRESHOLD)
                             .build()
             );
             if (documents == null || documents.isEmpty()) {

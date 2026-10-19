@@ -31,6 +31,7 @@ public class FileUploadController {
             ".docx", ".pdf"
     );
 
+
     @Value("${agent.workspace:${user.dir}}")
     private String workspace;
 

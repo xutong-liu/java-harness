@@ -2,10 +2,12 @@ package com.agent.sw.core.agent;
 
 import java.util.function.Consumer;
 
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.memory.LlmCompressor;
 import com.agent.sw.core.memory.MemoryStore;
 import com.agent.sw.core.model.AgentMessage;
+import com.agent.sw.core.model.AgentRunResult;
 import com.agent.sw.core.tool.ToolScanner;
 import com.agent.sw.infrastructure.memory.SqliteUserMessages;
 import lombok.extern.slf4j.Slf4j;
@@ -49,11 +51,13 @@ public abstract class AbstractAgentService {
 //    对话记忆使用key前缀
     protected abstract String keyMemoryPrefix();
 //    最大承受的token数量
-    protected abstract int compressThreshold();
+    protected int compressThreshold() {
+    return GlobalConstant.DEFAULT_COMPRESS_THRESHOLD;
+}
 //    压缩的时候保留最后多少token的消息
-    protected int retainTokens(){
-        return 2000;
-    };
+protected int retainTokens() {
+    return GlobalConstant.DEFAULT_RETAIN_TOKENS;
+};
 
 //把用户的消息提交到对应的队列里面
     public final void submit(String sessionId, String question) {
@@ -147,7 +151,9 @@ while ((question = sqliteUserMessages.getUserMessages(keyUserMessagesPrefix() + 
                     }
                     return msgs;
                 };
-                String raw = agentExecutor.run(
+
+                //跑React循环
+                AgentRunResult result  = agentExecutor.run(
                         serviceName(),
                         systemPrompt(),
                         question,
@@ -156,9 +162,13 @@ while ((question = sqliteUserMessages.getUserMessages(keyUserMessagesPrefix() + 
                         history,
                         bound,
                         pendingFunction);
+
 //        根据schema结构是否为空,来返回不同情况,如果最后返回schema结构为空.则不解析,反之则进行解析
-                answer = (schema == null) ? raw : parseResult(raw);
+                answer = result.schemaFormatted()
+                        ? parseResult(result.content())
+                        : result.content();
               log.info("[MEM-A] 本轮 answer 前50字={}", answer.length() > 50 ? answer.substring(0, 50) : answer);
+
                 // 写入记忆
                 if (useMemory) {
                     log.info("[MEM-W] 写入 user={} / assistant前50字={}", question, answer.substring(0, Math.min(50, answer.length())));

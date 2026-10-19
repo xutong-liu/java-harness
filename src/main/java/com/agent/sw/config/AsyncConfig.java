@@ -1,5 +1,6 @@
 package com.agent.sw.config;
 
+import com.agent.sw.constant.GlobalConstant;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -44,13 +45,13 @@ public class AsyncConfig {
     public Executor toolExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         // 常驻 4 个线程
-        executor.setCorePoolSize(4);
+        executor.setCorePoolSize(GlobalConstant.TOOL_CORE_POOL_SIZE);
         // 峰值最多 16 个
-        executor.setMaxPoolSize(16);
+        executor.setMaxPoolSize(GlobalConstant.TOOL_MAX_POOL_SIZE);
         // 队列缓冲 100 个任务
-        executor.setQueueCapacity(100);
+        executor.setQueueCapacity(GlobalConstant.TOOL_QUEUE_CAPACITY);
         // 空闲 60 秒回收
-        executor.setKeepAliveSeconds(60);
+        executor.setKeepAliveSeconds(GlobalConstant.TOOL_KEEP_ALIVE_SECONDS);
         // 线程名，日志里能区分
         executor.setThreadNamePrefix("tool-");
         //队列满了由调用线程自己跑（不丢弃）

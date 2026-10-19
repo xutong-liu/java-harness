@@ -1,6 +1,7 @@
 package com.agent.sw.core.token;
 
 import cn.hutool.json.JSONUtil;
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.model.AgentMessage;
 import org.springframework.stereotype.Component;
 
@@ -9,9 +10,9 @@ import java.util.Map;
 @Component
 public class TokenCalculator {
 //    token估计值偏移量
-    private static final double TOKENS_PER_CHAR = 0.7;
+    private static final double TOKENS_PER_CHAR = GlobalConstant.TOKEN_ESTIMATE_PER_CHAR;
 //  常量，用来加上“role”,“content”，占的固定token数量
-    private static final int MESSAGE_OVERHEAD=8;
+    private static final int MESSAGE_OVERHEAD= GlobalConstant.TOKEN_MESSAGE_OVERHEAD;
 //
     /*
         *估算字符等于多少token的方法

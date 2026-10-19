@@ -2,6 +2,7 @@ package com.agent.sw.core.tool;
 
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.annotation.ExecutionMode;
 import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.model.AgentMessage;
@@ -65,7 +66,7 @@ public class ToolInvoker {
         Function<JSONObject, String> handler = handlers.get(toolName);
 
         if (handler == null) {
-            return "错误：未知工具 " + toolName;
+            return GlobalConstant.TOOL_ERROR_PREFIX+"未知工具 " + toolName;
         }
 
 //      arguments的解析

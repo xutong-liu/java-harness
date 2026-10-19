@@ -1,5 +1,6 @@
 package com.agent.sw.core.memory;
 
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.llm.LlmClient;
@@ -28,9 +29,7 @@ public class LlmCompressor {
 
     /** 摘要前言：告诉模型这是背景，别重述、别承认 */
     private static final String CHECKPOINT_PREAMBLE =
-            "这是一份自动生成的检查点，浓缩了对话中较早的一段内容，用以释放上下文空间。" +
-                    "请把其中记录的内容当作已经确立的背景信息，在此基础上继续，不要重述它。" +
-                    "直接从后面的消息继续任务，不要提及或承认这份检查点的存在。";
+        GlobalConstant.MEMORY_SUMMARY_PREAMBLE;
     /*
         * 压缩上下文
         * @param 历史记录,钩子，专属于某业务的专属提示词
@@ -112,36 +111,30 @@ public class LlmCompressor {
     /**
      * 构造压缩提示词（通用，不含任何业务名词）
      */
-    private String buildCompressPrompt(List<AgentMessage> messages,String bizExtraPrompt) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("你现在要充当上下文压缩引擎。把下面的对话浓缩成一份结构化摘要，")
-                .append("使后续对话能在不丢失关键信息的前提下继续。\n\n");
-        sb.append("严格按下面的 Markdown 结构输出，每个章节都不能省略，空章节写“(none)”。")
-                .append("用简短条目，不要写叙述性长句。\n\n");
-        sb.append("## 用户的诉求\n")
-                .append("- [用户提出过的问题、目标、期望]\n\n");
-        sb.append("## 已确认的事实\n")
-                .append("- [对话中出现并确认过的具体信息：名称、数值、日期、地点等]\n\n");
-        sb.append("## 已给出的结论\n")
-                .append("- [已经回答过、达成一致的内容]\n\n");
-        sb.append("## 待办事项\n")
-                .append("- [用户提过但尚未解决的部分]\n\n");
-        sb.append("## 关键上下文\n")
-                .append("- [偏好、约束、需要记住的前提]\n\n");
-        sb.append("规则：\n")
-                .append("- 保留所有具体数值、名称、日期等精确信息\n")
-                .append("- 忠实记录用户的偏好和明确要求，尤其是纠正意见\n")
-                .append("- 不要提及本次摘要请求，也不要提及上下文被压缩过\n")
-                .append("- 只输出摘要文本，不要有任何额外说明\n\n");
+  private String buildCompressPrompt(
+        List<AgentMessage> messages,
+        String bizExtraPrompt) {
 
-        if (bizExtraPrompt != null && !bizExtraPrompt.isBlank()) {
-            sb.append(bizExtraPrompt).append("\n\n");
-        }
-        sb.append("对话内容：\n");
-        for (AgentMessage msg : messages) {
-            sb.append("[").append(msg.getRole()).append("] ")
-                    .append(msg.getContent()).append("\n");
-        }
-        return sb.toString();
+    StringBuilder sb = new StringBuilder(
+            GlobalConstant.MEMORY_COMPRESS_PROMPT
+    );
+
+    // 保留具体业务额外配置的压缩要求。
+    if (bizExtraPrompt != null && !bizExtraPrompt.isBlank()) {
+        sb.append(bizExtraPrompt).append("\n\n");
     }
+
+    // 拼接本次需要压缩的历史消息。
+    sb.append("对话内容：\n");
+
+    for (AgentMessage msg : messages) {
+        sb.append("[")
+                .append(msg.getRole())
+                .append("] ")
+                .append(msg.getContent())
+                .append("\n");
+    }
+
+    return sb.toString();
+}
 }

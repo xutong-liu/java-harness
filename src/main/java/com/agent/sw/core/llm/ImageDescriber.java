@@ -5,6 +5,7 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.model.LlmConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,7 +62,7 @@ public class ImageDescriber {
                     .header("Content-Type", "application/json")
                     .charset(StandardCharsets.UTF_8)
                     .body(requestBodyJson)
-                    .timeout(120000)
+                   .timeout(GlobalConstant.LLM_TIMEOUT_MS)
                     .execute()){
                 if (!response.isOk()) {
                     throw new RuntimeException("HTTP " + response.getStatus() + " : " + response.body());

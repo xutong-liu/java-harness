@@ -5,6 +5,7 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.model.LlmConfig;
@@ -54,7 +55,7 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-                .timeout(120000)
+                .timeout(GlobalConstant.LLM_TIMEOUT_MS)
                 .execute())
         {
             if (!response.isOk()) {
@@ -113,7 +114,7 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-                .timeout(120000)
+               .timeout(GlobalConstant.LLM_TIMEOUT_MS)
                 .execute())
         {
             // 查看是否响应成功
@@ -186,7 +187,7 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-                .timeout(120000)
+                .timeout(GlobalConstant.LLM_TIMEOUT_MS)
                 .execute())
         {
             // 查看是否响应成功

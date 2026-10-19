@@ -2,6 +2,7 @@ package com.agent.sw.core.tool;
 
 
 import cn.hutool.json.JSONObject;
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.ExecutionMode;
 import com.agent.sw.core.annotation.PermissionDecision;
@@ -250,9 +251,9 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
         } catch (InvocationTargetException e) {
             // 反射会包装一层，要拆出真实异常
             Throwable cause = e.getCause() != null ? e.getCause() : e;
-            return "错误：工具执行失败 " + cause.getMessage();
+            return GlobalConstant.TOOL_ERROR_PREFIX+"工具执行失败 " + cause.getMessage();
         } catch (Exception e) {
-            return "错误：工具执行失败 " + e.getMessage();
+            return GlobalConstant.TOOL_ERROR_PREFIX+"工具执行失败 " + e.getMessage();
         }
 
     }

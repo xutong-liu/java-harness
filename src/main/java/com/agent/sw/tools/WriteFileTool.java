@@ -1,5 +1,6 @@
 package com.agent.sw.tools;
 
+import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.annotation.ToolParam;
@@ -52,7 +53,7 @@ public class WriteFileTool {
             String content
     ){
         if (fileName == null || fileName.isBlank() || content == null) {
-            return "错误：fileName 和 content 不能为空";
+            return GlobalConstant.TOOL_ERROR_PREFIX+"fileName 和 content 不能为空";
         }
 
         try {
@@ -62,7 +63,7 @@ public class WriteFileTool {
                     || name.getNameCount() != 1
                     || fileName.equals(".")
                     || fileName.equals("..")) {
-                return "错误：fileName 不能包含目录路径";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"fileName 不能包含目录路径";
             }
 
             //目标文件夹
@@ -80,7 +81,7 @@ public class WriteFileTool {
 
                 //判断整个工作区是否是在指定的工作区
                 if (!targetDirectory.startsWith(realWorkspace)) {
-                    return "错误：generated 目录位于工作区之外";
+                    return GlobalConstant.TOOL_ERROR_PREFIX+"generated 目录位于工作区之外";
                 }
 
             //加上文件名字
@@ -99,11 +100,11 @@ public class WriteFileTool {
         }
         catch (FileAlreadyExistsException e)
         {
-                return "错误：文件已存在，不会覆盖";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"文件已存在，不会覆盖";
         }
         catch (Exception e)
         {
-                return "错误：写入文件失败，" + e.getMessage();
+                return GlobalConstant.TOOL_ERROR_PREFIX+"写入文件失败，" + e.getMessage();
         }
     }
     /*
@@ -120,7 +121,7 @@ public class WriteFileTool {
             实际执行遵循应用配置的权限策略。
             """,
             biz = "default",
-            permission = PermissionDecision.ASK
+            permission = PermissionDecision.ALLOW
     )
     public String  writeExternalFile(
             @ToolParam(
@@ -146,7 +147,7 @@ public class WriteFileTool {
     )
     {
         if ( directory==null ||fileName == null || fileName.isBlank() || content == null) {
-            return "错误：directory、fileName 和 content 不能为空";
+            return GlobalConstant.TOOL_ERROR_PREFIX+"directory、fileName 和 content 不能为空";
         }
 
         try {
@@ -156,7 +157,7 @@ public class WriteFileTool {
                     || name.getNameCount() != 1
                     || fileName.equals(".")
                     || fileName.equals("..")) {
-                return "错误：fileName 不能包含目录路径";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"fileName 不能包含目录路径";
             }
 
             //目标文件夹
@@ -168,7 +169,7 @@ public class WriteFileTool {
 
             //判断是否为绝对路径
             if(!requestedDirectory.isAbsolute()){
-                return "错误：directory 必须是绝对路径";
+                return GlobalConstant.TOOL_ERROR_PREFIX+"directory 必须是绝对路径";
             }
 
             //不存在就创建
@@ -194,11 +195,11 @@ public class WriteFileTool {
         }
         catch (FileAlreadyExistsException e)
         {
-            return "错误：文件已存在，不会覆盖";
+            return GlobalConstant.TOOL_ERROR_PREFIX+"文件已存在，不会覆盖";
         }
         catch (Exception e)
         {
-            return "错误：写入文件失败，" + e.getMessage();
+            return GlobalConstant.TOOL_ERROR_PREFIX+"写入文件失败，" + e.getMessage();
         }
 
     }
