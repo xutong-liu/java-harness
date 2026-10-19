@@ -40,7 +40,14 @@ public class AgentExecutor {
      * @param systemPrompt 业务提示词，question 用户问题，tools 工具详情，schema 最后返回应该遵守的格式，List<AgentMessage> history 历史上下文
      * @return
      * */
-    public AgentRunResult run(String serviceName, String systemPrompt, String question, List<Map<String, Object>> tools, Map<String, Object> schema, List<AgentMessage> history, Consumer<AgentEvent> sink, Supplier<List<String>> pollPending) {
+    public AgentRunResult run(String serviceName,
+                              String systemPrompt,
+                              String question,
+                              List<Map<String, Object>> tools,
+                              Map<String, Object> schema,
+                              List<AgentMessage> history,
+                              Consumer<AgentEvent> sink,
+                              Supplier<List<String>> pollPending) {
 //        先把总体提示词给传入和用户的问题传入
         List<AgentMessage> sumMessages = new ArrayList<>();
         sumMessages.add(AgentMessage.system(systemPrompt));

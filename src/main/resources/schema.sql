@@ -18,23 +18,3 @@ CREATE TABLE IF NOT EXISTS user_message (
     question  TEXT    NOT NULL,  -- 用户提交的原始问题文本
     PRIMARY KEY (conv_key, seq)  -- 联合主键：同会话内 seq 唯一
 );
--- ============================================================
--- 模型配置表
--- 一行 = 一个槽位的配置；通过 slot 区分 对话/向量/重排
--- biz 为空串表示全局配置（所有业务共用）；填了表示该业务专属
--- ============================================================
-
-CREATE TABLE IF NOT EXISTS llm_config (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,  -- 自增，可多行
-    biz         TEXT,                 -- 业务名；'' = 全局配置
-    slot        TEXT    NOT NULL,     -- 槽位：chat / embed / rerank
-    provider    TEXT    NOT NULL,     -- 厂商：openai / anthropic / deepseek
-    protocol    TEXT    NOT NULL,     -- 协议：openai / anthropic
-    base_url    TEXT    NOT NULL,     -- 接口地址
-    model       TEXT    NOT NULL,     -- 模型名
-    api_key     TEXT,                 -- 密钥（本地模型可空）
-    temperature REAL    DEFAULT 0.3,
-    max_tokens  INTEGER DEFAULT 4096,
-    updated_at  TEXT,
-    UNIQUE (biz, slot)
-);

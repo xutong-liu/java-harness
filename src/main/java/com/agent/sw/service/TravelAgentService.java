@@ -5,13 +5,10 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.agent.sw.core.agent.AbstractAgentService;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.TextStyle;
-
 import java.util.Locale;
 import java.util.Map;
 
@@ -24,6 +21,7 @@ import java.util.Map;
     * @return
     * */
 public class TravelAgentService extends AbstractAgentService {
+
     private static final String WEATHER_RESULT_SCHEMA = """
     {
       "type": "object",
@@ -47,6 +45,7 @@ public class TravelAgentService extends AbstractAgentService {
       "required": ["city","days"]
     }
     """;
+
     private static final String KEY_MEMORY_PREFIX = "agent:travel:session:";
 
     public static final String TRAVEL_COMPRESS_EXTRA = """
@@ -88,7 +87,6 @@ public class TravelAgentService extends AbstractAgentService {
 //        wrapper.put("json_schema", Map.of("name", "weather_result", "schema", JSONUtil.parseObj(WEATHER_RESULT_SCHEMA)));
         return null;
     }
-
     @Override
     protected String parseResult(String raw) {
         if (raw == null || !raw.trim().startsWith("{")) {

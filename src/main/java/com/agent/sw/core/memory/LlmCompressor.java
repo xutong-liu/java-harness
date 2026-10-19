@@ -9,7 +9,6 @@ import com.agent.sw.core.token.TokenCalculator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +29,13 @@ public class LlmCompressor {
     /** 摘要前言：告诉模型这是背景，别重述、别承认 */
     private static final String CHECKPOINT_PREAMBLE =
         GlobalConstant.MEMORY_SUMMARY_PREAMBLE;
+
     /*
         * 压缩上下文
         * @param 历史记录,钩子，专属于某业务的专属提示词
-        * @return 压缩后的历史（摘要 + 最近 KEEP_RECENT 条）
+        * @return 压缩后的历史
         * */
+
     public List<AgentMessage>compressMessages(List<AgentMessage> history, Consumer<AgentEvent> sink, String bizExtraPrompt, int maxTokenNumber,int retainTokens,
                                               String systemPrompt, List<Map<String, Object>> tools, Map<String, Object> schema)
 

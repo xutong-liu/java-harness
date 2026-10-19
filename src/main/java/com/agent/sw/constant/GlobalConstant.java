@@ -1,13 +1,13 @@
 package com.agent.sw.constant;
 
 import com.agent.sw.core.annotation.PermissionDecision;
-
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+
 /**
- * 用于标记整个项目中支持用户自由调参的配置常量,这个和业务层有区别的（这里面没有的可以去yaml里面找找）
+ * 用于标记整个项目中支持用户自由调参的配置常量（这里面没有的可以去yaml里面找找）,这个和业务层有区别的
  *
  * @author 刘旭彤
  * @since 2026-10-19
@@ -15,6 +15,33 @@ import java.util.function.Supplier;
 
 public class GlobalConstant {
 
+/*
+*
+* 模型相关的配置
+*
+*
+* */
+
+//语言模型
+  public static final String CHAT_BASE_URL="https://api.deepseek.com";
+  public static final String CHAT_MODEL="deepseek-flash";
+//TODO 记得隐藏
+  public static final String CHAT_API_KEY="sk-90f8755c3f354e62b3cb1490a963e0b1";
+  public static final Double CHAT_TEMPERATURE=0.3;
+  public static final Integer CHAT_MAX_TOKENS=8192;
+
+//文本模型(用不到rag这个没用)。
+  public static final String EMBED_BASE_URL = "http://127.0.0.1:1234";
+  public static final String EMBED_MODEL = "text-embedding-bge-m3";
+  public static final String EMBED_API_KEY = "lm-studio";
+
+  // 重排模型(不用rag没用)
+  public static final String RERANK_BASE_URL = "";
+  public static final String RERANK_MODEL = "";
+  public static final String RERANK_API_KEY = "";
+
+
+  //   --------------------------------------------------------------------------------------------------------------------------//
     //React循环的最大循环次数
     public static final int maxRound = 10;
 
@@ -99,6 +126,7 @@ public class GlobalConstant {
 
 
     /*
+    *
     * 并行工具线程池的默认数据
     *
     * */
