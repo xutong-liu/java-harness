@@ -17,7 +17,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class PermissionPolicy {
-    public String hadlePermissionDecision(PermissionDecision configuredPermission) {
+
+    public String handlePermissionDecision(PermissionDecision configuredPermission) {
 
         // 没有权限配置时，默认拒绝。
         if (configuredPermission == null) {
@@ -28,11 +29,6 @@ public class PermissionPolicy {
             case DENY->{
 
                 return GlobalConstant.HANDLE_DENY.get();
-
-            }
-            case ASK -> {
-
-                return GlobalConstant.HANDLE_ASK.get();
 
             }
             default -> {

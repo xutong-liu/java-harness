@@ -2,7 +2,6 @@ package com.agent.sw.config;
 
 import com.agent.sw.core.llm.LlmConfigStore;
 import com.agent.sw.core.model.LlmConfig;
-import com.agent.sw.properties.AgentTextProperties;
 import org.springframework.ai.document.MetadataMode;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
@@ -18,7 +17,7 @@ public class EmbeddingConfig {
     LlmConfigStore configStore;
 
     @Bean
-    public EmbeddingModel embeddingModel(AgentTextProperties props) {
+    public EmbeddingModel embeddingModel() {
 
 
         LlmConfig config = configStore.getEmbed();

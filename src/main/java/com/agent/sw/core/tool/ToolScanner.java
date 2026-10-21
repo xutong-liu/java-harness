@@ -117,6 +117,17 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
         result.addAll(toolsByBiz.getOrDefault("default", Collections.emptyList()));
         result.addAll(toolsByBiz.getOrDefault(biz, Collections.emptyList()));
 
+        // 不向模型提供 DENY 工具。
+        result.removeIf(tool -> {
+            String toolName = extractToolNameFromSchema(tool);
+
+            PermissionDecision permission =
+                    toolInvoker.getToolPermission(toolName);
+
+            return permission == PermissionDecision.DENY;
+        });
+
+
         if (excludeToolNames == null || excludeToolNames.isEmpty()) {
             return result;
         }

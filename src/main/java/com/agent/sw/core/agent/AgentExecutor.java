@@ -11,6 +11,7 @@ import com.agent.sw.core.tool.ToolBatchExecutor;
 import com.agent.sw.core.tool.ToolScanner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,9 @@ public class AgentExecutor {
     private ToolBatchExecutor toolBatchExecutor;
     @Autowired
     private ToolScanner toolScanner;
+
+    @Value("${agent.execution.max-rounds:10}")
+    private int maxRound = 10;
 
     /*
      * 传入系统提示词,用户问题,以及可以使用的工具信息,最后返回按照schema格式的数据信息
@@ -61,7 +65,6 @@ public class AgentExecutor {
         sumMessages.add(AgentMessage.user(question));
 
         int round = 0;
-        int maxRound = GlobalConstant.maxRound;//最大循环次数
 
         boolean allToolsSucceeded  = true;
 

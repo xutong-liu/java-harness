@@ -30,6 +30,13 @@ spring:
         metricType: COSINE
 
 rag:
+  retrieval:
+
+#   检索后取最后的条数
+    top-k: 10
+
+#   相似度值，最大值为一
+    similarity-threshold: 0.0
   splitter:
     max-chunk-size: 500
     overlap: 50
@@ -44,9 +51,63 @@ mybatis:
 
 agent:
   workspace: ${user.home}/.agent-switch
-  embedding:
-    base-url: http://127.0.0.1:1234
-    model: text-embedding-bge-m3
+  terminal:
+    enabled: true
+    shell: C:/Windows/System32/cmd.exe
+    default-timeout-seconds: 30
+    max-timeout-seconds: 120
+    max-output-bytes: 1048576
+    max-captured-chars: 1048576
+    charset: GBK
+
+   
+    page-chars: 4000
+    output-ttl-seconds: 600
+    completed-retention-seconds: 30
+    max-cached-runs: 32
+
+  # 模型配置；密钥通过环境变量提供。
+  models:
+    chat:
+      base-url: https://api.deepseek.com
+      model: deepseek-flash
+      api-key: ${application-real-password.Deepseek.api-key}
+      temperature: 0.3
+      max-tokens: 16384
+
+  #文本模型
+    embedding:
+      base-url: http://127.0.0.1:1234
+      model: text-embedding-bge-m3
+      api-key: ${EMBED_API_KEY:lm-studio}
+
+    # 重排模型实际接入时再填写。
+    rerank:
+      base-url: ""
+      model: ""
+      api-key: ${RERANK_API_KEY:}
+
+# React循环最大次数
+  execution:
+    max-rounds: 100
+
+# 给模型发送请求的最大等待时间
+  llm:
+    timeout-ms: 120000
+
+# 压缩保留的消息的有token数
+  memory:
+    retain-tokens: 2000
+# 开始压缩的token数阈值
+    compress-threshold: 500000
+
+  #并行工具线程池的配置
+  tool-executor:
+    core-size: 4
+    max-size: 16
+    queue-capacity: 100
+    keep-alive-seconds: 60
+
   vector-store:
     type: biz
     path: ${user.home}/.agent-switch/data/vector.json

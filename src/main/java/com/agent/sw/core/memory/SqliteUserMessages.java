@@ -1,20 +1,19 @@
-package com.agent.sw.infrastructure.memory;
+package com.agent.sw.core.memory;
 
 
 import com.agent.sw.mapper.AgentMemoryMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
 import java.util.List;
 
 @Component
-public class SqliteUserMessages {
+public class SqliteUserMessages implements UserMessageQueue {
     @Autowired
     private AgentMemoryMapper memoryMapper;
     /*
-        * 把用户的消息存入redis里面
+        * 把用户的消息存入
         * @param 指定key，用户消息
         * @return
         * */

@@ -30,7 +30,14 @@ public final class AgentEvents {
     public static AgentEvent agentError(String errorMessage){
         return AgentEvent.of(EventConstant.ERROR, map("message",errorMessage));
     }
-
+    
+    // 模型思考内容分片
+    public static AgentEvent llmReasoning(String token) {
+        return AgentEvent.of(
+                EventConstant.LLM_REASONING,
+                map("token", token)
+        );
+    }
 // 循环
     public static AgentEvent roundStart(int round){
         return AgentEvent.of(EventConstant.ROUND_START, map("round",round));

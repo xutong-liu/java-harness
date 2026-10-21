@@ -36,7 +36,8 @@ public class AgentMessage {
     //记录"我这条结果是回应哪次调用"的id(模型需要调用工具时会返回一个id，这里记录的是这个id),
     // 用于后续处理工具调用结果时，根据id匹配到对应的工具调用
     private String toolCallId;
-
+    //模型的思考内容
+    private String reasoningContent;
     public AgentMessage(String role, String content) {
         this.role = role;
         this.content = content;

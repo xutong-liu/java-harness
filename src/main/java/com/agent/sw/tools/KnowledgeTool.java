@@ -7,15 +7,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.util.List;
-import com.agent.sw.constant.GlobalConstant;
 
 
 @Component
 @Slf4j
 public class KnowledgeTool {
            private final VectorStore vectorStore;
+
+           @Value("${rag.retrieval.top-k:10}")
+           private int topK;
+           @Value("${rag.retrieval.similarity-threshold:0.0}")
+           private double similarityThreshold;
 
            public KnowledgeTool(VectorStore vectorStore) {
             this.vectorStore = vectorStore;
@@ -39,8 +44,8 @@ public class KnowledgeTool {
             List<Document> documents = vectorStore.similaritySearch(
                     SearchRequest.builder()
                             .query(query)
-                           .topK(GlobalConstant.KNOWLEDGE_TOP_K)
-                            .similarityThreshold(GlobalConstant.KNOWLEDGE_SIMILARITY_THRESHOLD)
+                           .topK(topK)
+                            .similarityThreshold(similarityThreshold)
                             .build()
             );
             if (documents == null || documents.isEmpty()) {

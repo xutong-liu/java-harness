@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 
 /**
- * 用于标记整个项目中支持用户自由调参的配置常量（这里面没有的可以去yaml里面找找）,这个和业务层有区别的
+ * 固定规则、提示词和权限处理函数；运行参数请在 application.yaml 中配置。
  *
  * @author 刘旭彤
  * @since 2026-10-19
@@ -15,54 +15,9 @@ import java.util.function.Supplier;
 
 public class GlobalConstant {
 
-/*
-*
-* 模型相关的配置
-*
-*
-* */
-
-//语言模型
-  public static final String CHAT_BASE_URL="https://api.deepseek.com";
-  public static final String CHAT_MODEL="deepseek-flash";
-//TODO 记得隐藏
-  public static final String CHAT_API_KEY="sk-90f8755c3f354e62b3cb1490a963e0b1";
-  public static final Double CHAT_TEMPERATURE=0.3;
-  public static final Integer CHAT_MAX_TOKENS=8192;
-
-//文本模型(用不到rag这个没用)。
-  public static final String EMBED_BASE_URL = "http://127.0.0.1:1234";
-  public static final String EMBED_MODEL = "text-embedding-bge-m3";
-  public static final String EMBED_API_KEY = "lm-studio";
-
-  // 重排模型(不用rag没用)
-  public static final String RERANK_BASE_URL = "";
-  public static final String RERANK_MODEL = "";
-  public static final String RERANK_API_KEY = "";
-
-
-  //   --------------------------------------------------------------------------------------------------------------------------//
-    //React循环的最大循环次数
-    public static final int maxRound = 10;
-
     //工具出现错误的前缀(主要用于让模型知道自己调取错误)
     public static final String TOOL_ERROR_PREFIX = "错误：";
 
-
-    // 模型 HTTP 请求超时配置，单位毫秒；默认 120 秒。
-    public static final int LLM_TIMEOUT_MS = 120_000;
-
-    // 记忆压缩时，默认保留近期消息的 Token 数。
-    public static final int DEFAULT_RETAIN_TOKENS = 2000;
-
-    // 默认记忆压缩触发阈值,默认12万token开始压缩，可以根据模型来自己调节
-    public static final int DEFAULT_COMPRESS_THRESHOLD = 120000;
-
-    // rag检索的时候知识库每次检索最多返回的资料片段数，必须大于 0。
-    public static final int KNOWLEDGE_TOP_K = 10;
-
-    // 知识库检索相似度阈值，数值越高，筛选越严格，最大为1。
-    public static final double KNOWLEDGE_SIMILARITY_THRESHOLD = 0.0;
 
     // 按普通文本直接读取的文件后缀，统一使用小写并包含点号。(读工具)
     public static final Set<String> TEXT_FILE_EXTENSIONS = Set.of(
@@ -72,7 +27,7 @@ public class GlobalConstant {
             ".properties"
     );
 
-    // 每个字符对应的估算 Token 数。
+    // 每个字符对应的估算 Token 数。(压缩时候需要)
     public static final double TOKEN_ESTIMATE_PER_CHAR = 0.7;
 
     // 每条消息的估算固定 Token 开销。
@@ -126,33 +81,11 @@ public class GlobalConstant {
 
 
     /*
-    *
-    * 并行工具线程池的默认数据
-    *
-    * */
-    // 工具线程池核心线程数。
-    public static final int TOOL_CORE_POOL_SIZE = 4;
-
-    // 工具线程池最大线程数。
-    public static final int TOOL_MAX_POOL_SIZE = 16;
-
-    // 工具线程池等待队列容量。
-    public static final int TOOL_QUEUE_CAPACITY = 100;
-
-    // 非核心线程空闲存活时间，单位秒。
-    public static final int TOOL_KEEP_ALIVE_SECONDS = 60;
-
-
-//   --------------------------------------------------------------------------------------------------------------------------//
-    /*
     * 处理权限层(用于写出现对应权限该怎么执行)
     *
     * */
     public static final Supplier<String> HANDLE_DENY=
         () -> TOOL_ERROR_PREFIX + "没有执行权限，工具未执行";
-
-    public static final Supplier<String> HANDLE_ASK =
-            () -> TOOL_ERROR_PREFIX + "需要用户批准，当前尚未接入确认流程，工具未执行";
 
     public static final Function<PermissionDecision,String> HANDLE_DEFAULT =
             configuredPermission ->GlobalConstant.TOOL_ERROR_PREFIX+"没有"+configuredPermission+"这种权限!!!";

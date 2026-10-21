@@ -1,7 +1,6 @@
-package com.agent.sw.infrastructure.memory;
+package com.agent.sw.core.memory;
 
 import com.agent.sw.core.model.AgentMessage;
-import com.agent.sw.core.memory.MemoryStore;
 import com.agent.sw.mapper.AgentMemoryMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +31,7 @@ public class SqliteMemoryStore implements MemoryStore {
         * */
     @Override
     public void appendMemory(String conversationKey, AgentMessage msg) {
-//    把记忆存入到对应Redis的key中
+//    把记忆存入到对应sqlite的key中
         memoryMapper.insertMemory(conversationKey, msg.getRole(), msg.getContent());
     }
     /*

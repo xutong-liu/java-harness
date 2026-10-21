@@ -1,14 +1,39 @@
 package com.agent.sw.core.llm;
 
-import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.model.LlmConfig;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * 从后端全局配置获取各类模型配置。
+ * 从 YAML 配置获取各类模型配置。
  */
 @Component
 public class LlmConfigStore {
+
+    @Value("${agent.models.chat.base-url}")
+    private String chatBaseUrl;
+    @Value("${agent.models.chat.model}")
+    private String chatModel;
+    @Value("${agent.models.chat.api-key:}")
+    private String chatApiKey;
+    @Value("${agent.models.chat.temperature:0.3}")
+    private Double chatTemperature;
+    @Value("${agent.models.chat.max-tokens:8192}")
+    private Integer chatMaxTokens;
+
+    @Value("${agent.models.embedding.base-url}")
+    private String embedBaseUrl;
+    @Value("${agent.models.embedding.model}")
+    private String embedModel;
+    @Value("${agent.models.embedding.api-key:lm-studio}")
+    private String embedApiKey;
+
+    @Value("${agent.models.rerank.base-url:}")
+    private String rerankBaseUrl;
+    @Value("${agent.models.rerank.model:}")
+    private String rerankModel;
+    @Value("${agent.models.rerank.api-key:}")
+    private String rerankApiKey;
 
     /**
      * 对话模型配置。
@@ -17,13 +42,13 @@ public class LlmConfigStore {
     public LlmConfig getChat() {
         LlmConfig config = createConfig(
                 "chat",
-                GlobalConstant.CHAT_BASE_URL,
-                GlobalConstant.CHAT_MODEL,
-                GlobalConstant.CHAT_API_KEY
+                chatBaseUrl,
+                chatModel,
+                chatApiKey
         );
 
-        config.setTemperature(GlobalConstant.CHAT_TEMPERATURE);
-        config.setMaxTokens(GlobalConstant.CHAT_MAX_TOKENS);
+        config.setTemperature(chatTemperature);
+        config.setMaxTokens(chatMaxTokens);
 
         return config;
     }
@@ -34,9 +59,9 @@ public class LlmConfigStore {
     public LlmConfig getEmbed() {
         return createConfig(
                 "embed",
-                GlobalConstant.EMBED_BASE_URL,
-                GlobalConstant.EMBED_MODEL,
-                GlobalConstant.EMBED_API_KEY
+                embedBaseUrl,
+                embedModel,
+                embedApiKey
         );
     }
 
@@ -46,9 +71,9 @@ public class LlmConfigStore {
     public LlmConfig getRerank() {
         return createConfig(
                 "rerank",
-                GlobalConstant.RERANK_BASE_URL,
-                GlobalConstant.RERANK_MODEL,
-                GlobalConstant.RERANK_API_KEY
+                rerankBaseUrl,
+                rerankModel,
+                rerankApiKey
         );
     }
 
@@ -64,7 +89,7 @@ public class LlmConfigStore {
         if (baseUrl == null || baseUrl.isBlank()
                 || model == null || model.isBlank()) {
             throw new IllegalStateException(
-                    slot + " 模型尚未配置，请检查 GlobalConstant"
+                    slot + " 模型尚未配置，请检查 YAML 中的 agent.models 配置"
             );
         }
 

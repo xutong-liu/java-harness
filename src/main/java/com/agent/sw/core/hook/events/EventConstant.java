@@ -6,6 +6,8 @@ public class EventConstant {
     }
 //   智能体开始
     public static final String AGENT_START = "agent_start";
+// 模型思考内容
+    public static final String LLM_REASONING = "llm_reasoning";
 //    智能体结束
     public static final String AGENT_END   = "agent_end";
 //    错误

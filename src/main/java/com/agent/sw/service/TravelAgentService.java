@@ -22,6 +22,7 @@ import java.util.Map;
     * */
 public class TravelAgentService extends AbstractAgentService {
 
+
     private static final String WEATHER_RESULT_SCHEMA = """
     {
       "type": "object",
@@ -139,8 +140,4 @@ public class TravelAgentService extends AbstractAgentService {
         return KEY_MEMORY_PREFIX;
     }
 
-    @Override
-    protected int compressThreshold() {
-        return 100;
-    }
 }

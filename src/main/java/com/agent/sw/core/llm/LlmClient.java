@@ -5,13 +5,13 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.model.LlmConfig;
 import com.agent.sw.core.model.AgentMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
@@ -30,6 +30,9 @@ import java.util.function.Consumer;
 public class LlmClient {
     @Autowired
     private LlmConfigStore configStore;
+
+    @Value("${agent.llm.timeout-ms:120000}")
+    private int timeoutMs;
     // 用于给模型发送消息,然后拿取模型回复的文本内容
     public String chat(List<AgentMessage> messages) {
 //        参数配置
@@ -55,7 +58,7 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-                .timeout(GlobalConstant.LLM_TIMEOUT_MS)
+                .timeout(timeoutMs)
                 .execute())
         {
             if (!response.isOk()) {
@@ -114,7 +117,7 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-               .timeout(GlobalConstant.LLM_TIMEOUT_MS)
+               .timeout(timeoutMs)
                 .execute())
         {
             // 查看是否响应成功
@@ -180,6 +183,9 @@ public class LlmClient {
 
         // chunk里面的content回答容器
         StringBuilder answer = new StringBuilder();
+        
+        // 思考内容
+StringBuilder reasoning = new StringBuilder();
 
         // 发送请求
         try(HttpResponse bodyStream = HttpRequest.post(baseUrl + "/chat/completions")
@@ -187,8 +193,8 @@ public class LlmClient {
                 .header("Authorization", "Bearer " + cfg.getApiKey())
                 .charset(StandardCharsets.UTF_8)
                 .body(requestBodyJson)
-                .timeout(GlobalConstant.LLM_TIMEOUT_MS)
-                .execute())
+                .timeout(timeoutMs)
+                .executeAsync())
         {
             // 查看是否响应成功
             if (!bodyStream.isOk()) {
@@ -205,6 +211,9 @@ public class LlmClient {
                 String line;
 //                拿到每一行的内容
 while ((line = reader.readLine()) != null) {
+
+//log.info("[LLM原始响应行] {}", line);
+
 //    不带data直接pass
     if (!line.startsWith("data:"))
         continue;
@@ -221,6 +230,13 @@ while ((line = reader.readLine()) != null) {
     JSONObject delta = choices.getJSONObject(0).getJSONObject("delta");
     if (delta == null)
         continue;
+        
+        // 提取当前分片的思考内容
+String reasoningContent = delta.getStr("reasoning_content");
+if (reasoningContent != null && !reasoningContent.isEmpty()) {
+sink.accept(AgentEvents.llmReasoning(reasoningContent));
+}
+
 //拿取content回答并放到answer容器里面，然后推给前端
     String content = delta.getStr("content");
     if (content != null && !content.isEmpty()) {
@@ -262,6 +278,7 @@ while ((line = reader.readLine()) != null) {
 }
         //  把读取到的工具进行赋值
                 AgentMessage result = new AgentMessage("assistant",answer.toString());
+                result.setReasoningContent(reasoning.toString());
         List<AgentMessage.ToolCall> toolCalls = new ArrayList<>();
                 for (ToolCallBuilder b : acc.values()) {
                     AgentMessage.ToolCall tc = new AgentMessage.ToolCall();

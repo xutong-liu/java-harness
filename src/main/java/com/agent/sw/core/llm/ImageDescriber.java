@@ -5,10 +5,10 @@ import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.core.model.LlmConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -18,6 +18,9 @@ import java.util.*;
 public class ImageDescriber {
     @Autowired
     private LlmConfigStore configStore;
+
+    @Value("${agent.llm.timeout-ms:120000}")
+    private int timeoutMs;
     private static final Set<String> SUPPORTED_FORMATS = Set.of("png", "jpeg", "jpg", "gif", "webp");
 
     public String describe(byte[] imageBytes,String format,String contextBefore,String contextAfter) {
@@ -62,7 +65,7 @@ public class ImageDescriber {
                     .header("Content-Type", "application/json")
                     .charset(StandardCharsets.UTF_8)
                     .body(requestBodyJson)
-                   .timeout(GlobalConstant.LLM_TIMEOUT_MS)
+                   .timeout(timeoutMs)
                     .execute()){
                 if (!response.isOk()) {
                     throw new RuntimeException("HTTP " + response.getStatus() + " : " + response.body());

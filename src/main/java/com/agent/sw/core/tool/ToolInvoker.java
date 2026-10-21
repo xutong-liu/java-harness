@@ -96,7 +96,7 @@ public class ToolInvoker {
             default -> {
 
                 //处理权限不是允许的情况
-                 return permissionPolicy.hadlePermissionDecision(toolPermission);
+                 return permissionPolicy.handlePermissionDecision(toolPermission);
             }
         }
     }

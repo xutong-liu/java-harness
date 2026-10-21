@@ -24,8 +24,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * 读工具，如果是harness的话用不上，写都写了留着吧
- * 这个版本只能在规定的工作区内读取文件，且有指定的文件格式
+ * 读取本机文件，支持绝对路径和以工作区为基准的相对路径。
+ * 支持普通文本、DOCX 和 PDF，文件访问遵循操作系统权限。
  * @author 刘旭彤
  * @since 2026-10-18
  */
@@ -39,7 +39,7 @@ public class ReadFileTool {
     @Autowired
     private ImageDescriber imageDescriber;
 
-    //规定允许agent的读取目录
+    //模型传相对路径时，以工作区为基准解析；绝对路径直接定位文件。
     @Value("${agent.workspace:${user.dir}}")
     private String workspace;
 
@@ -53,11 +53,11 @@ public class ReadFileTool {
      * */
     @AgentTool(
             toolName = "readFile",
-            description = "读取文件内容。支持常见文本文件、Word 和 PDF。",
+            description = "读取本机文件内容，支持常见文本文件、DOCX 和 PDF。path 可传本机绝对路径，也可传工作区相对路径。用户提供文件路径或本次上传文件的路径时，调用本工具读取实际内容。",
             biz = "default"
     )
     public String readFile(
-            @ToolParam(name = "path", value = "要读取的工作区内的相对路径", required = true)
+            @ToolParam(name = "path", value = "文件的绝对路径，或以 Agent 工作区为基准的相对路径；上传文件使用上传接口返回的 path", required = true)
             String path,
 
             @ToolParam(name = "offset", value = "起始行号，从 1 开始；默认 1", required = false)
@@ -67,21 +67,17 @@ public class ReadFileTool {
             Integer limit
     ) {
         try {
-            Path root = Path.of(workspace).toRealPath();
+            if (path == null || path.isBlank()) {
+                return GlobalConstant.TOOL_ERROR_PREFIX + "path 不能为空";
+            }
+
             Path inputPath = Path.of(path);
+            Path requestedFile = inputPath.isAbsolute()
+                    ? inputPath
+                    : Path.of(workspace).toAbsolutePath().resolve(inputPath);
 
-            // 这个版本只接收相对路径
-            if (inputPath.isAbsolute()) {
-                return GlobalConstant.TOOL_ERROR_PREFIX+"请传工作区内的相对路径";
-            }
-
-            // 解析出文件的真实路径
-            Path file = root.resolve(inputPath).toRealPath();
-
-            // 确认文件没有越出工作区
-            if (!file.startsWith(root)) {
-                return GlobalConstant.TOOL_ERROR_PREFIX+"只能读取工作区目录内的文件";
-            }
+            // 支持工作区外文件，解析后仍需是操作系统允许访问的普通文件。
+            Path file = requestedFile.normalize().toRealPath();
 
             //判断整个文件是不是目录
             if (!Files.isRegularFile(file)) {
