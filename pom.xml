@@ -131,6 +131,17 @@
             <artifactId>tabula</artifactId>
             <version>1.0.5</version>
         </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.14.0</version>
+        </dependency>
+        <!-- 通过 SSH 在隔离测试虚拟机内执行终端命令。 -->
+        <dependency>
+            <groupId>com.github.mwiede</groupId>
+            <artifactId>jsch</artifactId>
+            <version>2.28.8</version>
+        </dependency>
     </dependencies>
 
     <build>

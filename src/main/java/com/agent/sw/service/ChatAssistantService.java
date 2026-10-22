@@ -8,6 +8,8 @@ import java.util.Map;
 
 @Service
 public class ChatAssistantService extends AbstractAgentService {
+    public static final String MEMORY_KEY_PREFIX = "agent:chatassistant:session:";
+    public static final String USER_MESSAGES_KEY_PREFIX = "agent:chatassistant:userMessages:session:";
 
     @Override
     protected String serviceName() {
@@ -73,12 +75,12 @@ public class ChatAssistantService extends AbstractAgentService {
 
     @Override
     protected String keyUserMessagesPrefix() {
-        return "agent:chatassistant:userMessages:session:";
+        return USER_MESSAGES_KEY_PREFIX;
     }
 
     @Override
     protected String keyMemoryPrefix() {
-        return "agent:chatassistant:session:";
+        return MEMORY_KEY_PREFIX;
     }
 
     @Override

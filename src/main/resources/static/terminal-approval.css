@@ -1,0 +1,59 @@
+.chat { position: relative; }
+
+.terminal-approval-banner {
+  position: absolute;
+  z-index: 80;
+  top: 12px;
+  left: 50%;
+  width: min(620px, calc(100% - 28px));
+  transform: translateX(-50%);
+  padding: 14px 16px 12px;
+  color: var(--text, #e8edf7);
+  background: var(--panel, #172238);
+  border: 1px solid var(--border, #34435c);
+  border-left: 3px solid #f0ad4e;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(28px) saturate(150%);
+}
+
+.terminal-approval-heading { font-size: 14px; font-weight: 700; }
+.terminal-approval-command {
+  max-height: 96px;
+  margin: 9px 0 6px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text, #e8edf7);
+  font: 12px/1.55 Consolas, "Cascadia Code", monospace;
+}
+.terminal-approval-directory {
+  overflow-wrap: anywhere;
+  color: var(--text-dim, #9aa8bd);
+  font-size: 12px;
+}
+.terminal-approval-footer,
+.terminal-approval-actions { display: flex; align-items: center; }
+.terminal-approval-footer { justify-content: space-between; gap: 12px; margin-top: 11px; }
+.terminal-approval-actions { gap: 8px; }
+.terminal-approval-banner button {
+  min-height: 32px;
+  padding: 5px 12px;
+  color: var(--text, #e8edf7);
+  background: var(--field, #101b2c);
+  border: 1px solid var(--border, #34435c);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.terminal-approval-banner button:disabled { opacity: .55; cursor: wait; }
+.terminal-approval-banner .terminal-approval-accept { background: #3155a6; border-color: #496fc4; }
+.terminal-approval-countdown { color: var(--text-dim, #9aa8bd); font-size: 12px; }
+.terminal-approval-error { color: #ff8796; font-size: 12px; }
+.terminal-approval-file-preview { margin-top: 9px; font-size: 12px; }
+.terminal-approval-file-preview summary { cursor: pointer; color: var(--text-dim); }
+.terminal-approval-preview { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); font: 12px/1.55 Consolas, monospace; }
+
+@media (max-width: 560px) {
+  .terminal-approval-footer { align-items: flex-start; flex-direction: column; }
+  .terminal-approval-actions { width: 100%; justify-content: flex-end; }
+}

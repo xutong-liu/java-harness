@@ -53,12 +53,17 @@ agent:
   workspace: ${user.home}/.agent-switch
   terminal:
     enabled: true
-    shell: C:/Windows/System32/cmd.exe
     default-timeout-seconds: 30
     max-timeout-seconds: 120
     max-output-bytes: 1048576
     max-captured-chars: 1048576
-    charset: GBK
+    ssh:
+      host: ${application-real-password.ssh.host}
+      port: ${application-real-password.ssh.port}
+      username: ${application-real-password.ssh.username}
+      password: ${application-real-password.ssh.password}
+      known-hosts: ${user.home}/.ssh/known_hosts
+      connect-timeout-ms: 10000
 
    
     page-chars: 4000
@@ -69,11 +74,11 @@ agent:
   # 模型配置；密钥通过环境变量提供。
   models:
     chat:
-      base-url: https://api.deepseek.com
-      model: deepseek-flash
+      base-url: ${application-real-password.Deepseek.base-url}
+      model: ${application-real-password.Deepseek.model}
       api-key: ${application-real-password.Deepseek.api-key}
       temperature: 0.3
-      max-tokens: 16384
+      max-tokens: 4196
 
   #文本模型
     embedding:
@@ -99,7 +104,7 @@ agent:
   memory:
     retain-tokens: 2000
 # 开始压缩的token数阈值
-    compress-threshold: 500000
+    compress-threshold: 12000
 
   #并行工具线程池的配置
   tool-executor:

@@ -18,3 +18,20 @@ CREATE TABLE IF NOT EXISTS user_message (
     question  TEXT    NOT NULL,  -- 用户提交的原始问题文本
     PRIMARY KEY (conv_key, seq)  -- 联合主键：同会话内 seq 唯一
 );
+
+-- 页面历史独立保存，模型压缩记忆时不会删掉这里的原始对话。
+CREATE TABLE IF NOT EXISTS chat_session (
+    session_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    legacy_history INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS chat_transcript (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_transcript_session
+    ON chat_transcript(session_id, id);

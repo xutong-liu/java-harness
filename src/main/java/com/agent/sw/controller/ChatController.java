@@ -5,13 +5,17 @@ import com.agent.sw.core.agent.AgentRunCoordinator;
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.service.ChatAssistantService;
-import com.agent.sw.tools.TerminalSessionContext;
+import com.agent.sw.service.ChatHistoryService;
+import com.agent.sw.tools.terminal.TerminalSessionContext;
+import com.agent.sw.tools.terminal.PendingCommandRegistry;
 import com.agent.sw.util.BizContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,15 +33,56 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ChatController {
     private final ChatAssistantService chatAssistantService;
     private final AgentRunCoordinator coordinator;
+    private final PendingCommandRegistry pendingCommandRegistry;
+    private final ChatHistoryService history;
     private final Map<String, Object> running = new ConcurrentHashMap<>();
 
-    public ChatController(ChatAssistantService chatAssistantService, AgentRunCoordinator coordinator) {
+    public ChatController(ChatAssistantService chatAssistantService, AgentRunCoordinator coordinator,
+                          PendingCommandRegistry pendingCommandRegistry, ChatHistoryService history) {
         this.chatAssistantService = chatAssistantService;
         this.coordinator = coordinator;
+        this.pendingCommandRegistry = pendingCommandRegistry;
+        this.history = history;
     }
 
     public record ChatRequest(String sessionId, String question, List<String> messages) { }
     public record InterjectRequest(String sessionId, List<String> messages) { }
+    public record ApprovalDecisionRequest(String sessionId, String approvalId, Boolean approved) { }
+
+    /** 删除和执行共用会话占用标记，正在运行的会话不能删除。 */
+    @DeleteMapping("/api/chat/sessions/{sessionId}")
+    public ResponseEntity<Void> deleteSession(@PathVariable String sessionId) {
+        if (blank(sessionId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sessionId 不能为空");
+        }
+        Object lock = new Object();
+        if (running.putIfAbsent(sessionId, lock) != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "此会话仍在执行，请等待结束后删除");
+        }
+        synchronized (lock) {
+            try {
+                history.deleteSession(sessionId);
+                return ResponseEntity.noContent().build();
+            } finally {
+                running.remove(sessionId, lock);
+            }
+        }
+    }
+
+    @PostMapping({"/api/tool/approval", "/api/terminal/approval"})
+    public ResponseEntity<Map<String, Object>> decideToolApproval(
+            @RequestBody ApprovalDecisionRequest request) {
+        if (request == null || blank(request.sessionId()) || blank(request.approvalId())
+                || request.approved() == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "sessionId、approvalId 和 approved 不能为空"));
+        }
+        boolean accepted = pendingCommandRegistry.decide(
+                "chat:" + request.sessionId(), request.approvalId(), request.approved());
+        if (!accepted) {
+            return ResponseEntity.status(HttpStatus.GONE).body(Map.of("error", "确认请求已过期或已处理"));
+        }
+        return ResponseEntity.accepted().body(Map.of("accepted", true));
+    }
 
     @PostMapping(value = "/api/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestBody ChatRequest request) throws IOException {
@@ -54,8 +99,10 @@ public class ChatController {
 
         SseEmitter emitter = new SseEmitter(0L);
         try {
+            history.append(sessionId, "user", request.question());
             if (request.messages() != null) {
                 for (String message : request.messages()) {
+                    history.append(sessionId, "user", message);
                     coordinator.enqueuePending(chatAssistantService, sessionId, message);
                 }
             }
@@ -86,6 +133,7 @@ public class ChatController {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "当前会话已经结束"));
             }
             for (String message : request.messages()) {
+                history.append(request.sessionId(), "user", message);
                 coordinator.enqueuePending(chatAssistantService, request.sessionId(), message);
             }
         }
@@ -96,11 +144,23 @@ public class ChatController {
     private void run(String sessionId, String firstQuestion, Object lock, SseEmitter emitter) {
         AtomicBoolean open = new AtomicBoolean(true);
         String question = firstQuestion;
-        try {
+        String owner = "chat:" + sessionId;
+        try (PendingCommandRegistry.Subscription approvalSubscription = pendingCommandRegistry.subscribe(
+                owner, approval -> {
+                    if (!open.get()) return;
+                    AgentEvent event = AgentEvent.of("tool_approval_required", approval.toPayload())
+                            .withSessionId(sessionId);
+                    try {
+                        emitter.send(SseEmitter.event().name(event.type()).data(event));
+                    } catch (IOException | IllegalStateException e) {
+                        open.set(false);
+                        log.debug("会话 {} 的工具确认事件未能推送", sessionId, e);
+                    }
+                })) {
             while (true) {
                 BizContext.set("对话助手");
                 try (var ignored = TerminalSessionContext.bind("chat:" + sessionId)) {
-                    chatAssistantService.run(question, new AgentRunContext(sessionId, event -> {
+                    String answer = chatAssistantService.run(question, new AgentRunContext(sessionId, event -> {
                         if (!open.get()) return;
                         try {
                             emitter.send(SseEmitter.event().name(event.type()).data(event));
@@ -109,6 +169,7 @@ public class ChatController {
                             log.debug("会话 {} 的 SSE 已断开", sessionId, e);
                         }
                     }));
+                    history.append(sessionId, "assistant", answer);
                 } catch (RuntimeException e) {
                     // AgentRunCoordinator 已发送 error、agent_end。
                     log.error("会话 {} 执行失败", sessionId, e);

@@ -1,0 +1,80 @@
+.chat .msg .markdown-body {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.chat .markdown-body > :first-child { margin-top: 0; }
+.chat .markdown-body > :last-child { margin-bottom: 0; }
+.chat .markdown-body p { margin: 0.65em 0; }
+.chat .markdown-body h1,
+.chat .markdown-body h2,
+.chat .markdown-body h3,
+.chat .markdown-body h4,
+.chat .markdown-body h5,
+.chat .markdown-body h6 { margin: 1em 0 0.45em; line-height: 1.4; font-weight: 650; }
+.chat .markdown-body h1 { font-size: 1.5em; }
+.chat .markdown-body h2 { font-size: 1.3em; }
+.chat .markdown-body h3 { font-size: 1.12em; }
+.chat .markdown-body h4,
+.chat .markdown-body h5,
+.chat .markdown-body h6 { font-size: 1em; }
+.chat .markdown-body ul,
+.chat .markdown-body ol { margin: 0.65em 0; padding-left: 1.7em; }
+.chat .markdown-body li { margin: 0.2em 0; }
+.chat .markdown-body li > p { margin: 0.25em 0; }
+.chat .markdown-body blockquote {
+  margin: 0.75em 0;
+  padding: 0.2em 0.9em;
+  border-left: 3px solid var(--code);
+  color: var(--text-dim);
+  background: var(--field);
+  border-radius: 0 8px 8px 0;
+}
+.chat .markdown-body code {
+  font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+  font-size: 0.9em;
+  color: var(--code);
+  background: var(--field);
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+}
+.chat .msg .markdown-body pre {
+  max-width: 100%;
+  margin: 0.8em 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  line-height: 1.6;
+}
+.chat .markdown-body pre code { padding: 0; background: transparent; color: var(--text); }
+.chat .markdown-body a { color: var(--code); text-decoration: underline; text-underline-offset: 3px; }
+.chat .markdown-body hr { margin: 1em 0; border: 0; border-top: 1px solid var(--border); }
+.chat .markdown-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.8em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+.chat .markdown-body th,
+.chat .markdown-body td { padding: 8px 12px; border: 1px solid var(--border); }
+.chat .markdown-body th { background: var(--field); font-weight: 650; }
+.chat .markdown-body img { display: block; max-width: 100%; height: auto; margin: 0.6em 0; border-radius: 8px; }
+.chat .markdown-body input[type="checkbox"] { margin-right: 0.5em; accent-color: var(--code); }
+.chat .msg .think > .markdown-body {
+  margin-top: 6px;
+  padding: 12px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}

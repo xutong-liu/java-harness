@@ -1,4 +1,4 @@
-package com.agent.sw.tools;
+package com.agent.sw.tools.terminal;
 
 import cn.hutool.json.JSONUtil;
 import com.agent.sw.constant.GlobalConstant;
@@ -6,7 +6,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
