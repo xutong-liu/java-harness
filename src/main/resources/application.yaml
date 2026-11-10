@@ -28,6 +28,8 @@ spring:
         embeddingDimension: 1024
         indexType: IVF_FLAT
         metricType: COSINE
+  config:
+    import: classpath:mcp.yaml
 
 rag:
   retrieval:
@@ -41,7 +43,7 @@ rag:
     max-chunk-size: 500
     overlap: 50
     min-chunk-size: 10
-  load: false
+  load: true
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -51,12 +53,14 @@ mybatis:
 
 agent:
   workspace: ${user.home}/.agent-switch
+
   terminal:
     enabled: true
     default-timeout-seconds: 30
     max-timeout-seconds: 120
     max-output-bytes: 1048576
     max-captured-chars: 1048576
+
     ssh:
       host: ${application-real-password.ssh.host}
       port: ${application-real-password.ssh.port}
@@ -65,7 +69,6 @@ agent:
       known-hosts: ${user.home}/.ssh/known_hosts
       connect-timeout-ms: 10000
 
-   
     page-chars: 4000
     output-ttl-seconds: 600
     completed-retention-seconds: 30
@@ -78,7 +81,7 @@ agent:
       model: ${application-real-password.Deepseek.model}
       api-key: ${application-real-password.Deepseek.api-key}
       temperature: 0.3
-      max-tokens: 4196
+      max-tokens: 32768
 
   #文本模型
     embedding:
@@ -88,13 +91,13 @@ agent:
 
     # 重排模型实际接入时再填写。
     rerank:
-      base-url: ""
-      model: ""
-      api-key: ${RERANK_API_KEY:}
+      base-url: ${application-real-password.Qwen.base-url}
+      model: ${application-real-password.Qwen.model}
+      api-key: ${application-real-password.Qwen.api-key}
 
 # React循环最大次数
   execution:
-    max-rounds: 100
+    max-rounds: 25
 
 # 给模型发送请求的最大等待时间
   llm:
@@ -104,7 +107,7 @@ agent:
   memory:
     retain-tokens: 2000
 # 开始压缩的token数阈值
-    compress-threshold: 12000
+    compress-threshold: 300000
 
   #并行工具线程池的配置
   tool-executor:
@@ -115,7 +118,6 @@ agent:
 
   vector-store:
     type: biz
-    path: ${user.home}/.agent-switch/data/vector.json
 
 weather:
   api-key: ${application-real-password.weather.api-key}

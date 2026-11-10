@@ -1,0 +1,71 @@
+{
+  "stages_completed": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "objects": 588,
+  "unique_meshes": 47,
+  "collections": {
+    "RC_Base": 53,
+    "RC_Building": 32,
+    "RC_StreetProps": 100,
+    "RC_Interior": 348,
+    "RC_Lighting": 26,
+    "RC_Cameras": 2,
+    "RC_Animation": 27
+  },
+  "originals_preserved": {
+    "Light": true
+  },
+  "animation_states": {
+    "1": {
+      "door_x": 14.279999732971191,
+      "rain_z": 0.0,
+      "ripple_scale": [
+        0.15000000596046448,
+        0.15000000596046448,
+        0.15000000596046448
+      ]
+    },
+    "12": {
+      "door_x": 14.279999732971191,
+      "rain_z": -0.6875,
+      "ripple_scale": [
+        0.8283333778381348,
+        0.8283333778381348,
+        0.8283333778381348
+      ]
+    },
+    "110": {
+      "door_x": 13.180000305175781,
+      "rain_z": -0.8125,
+      "ripple_scale": [
+        1.3216667175292969,
+        1.3216667175292969,
+        1.3216667175292969
+      ]
+    }
+  },
+  "door_moves": true,
+  "rain_moves": true,
+  "ripple_moves": true,
+  "frames": [
+    1,
+    240
+  ],
+  "fps": 24,
+  "main_camera": "RC_MainCamera",
+  "interior_camera": "RC_InteriorCamera",
+  "blend": "D:/java/agent-switch/artifacts/rainy-corner/RainyCornerStore.blend",
+  "preview": "D:/java/agent-switch/artifacts/rainy-corner/preview.png",
+  "limitations": [
+    "展示式半开屋顶，便于观察室内",
+    "积水反光采用轻量风格化效果",
+    "未逐帧渲染整个动画"
+  ]
+}

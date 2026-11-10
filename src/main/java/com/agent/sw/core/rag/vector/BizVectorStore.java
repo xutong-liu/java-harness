@@ -1,5 +1,7 @@
-package com.agent.sw.core.rag;
+package com.agent.sw.core.rag.vector;
 
+import com.agent.sw.core.rag.Scored;
+import com.agent.sw.core.rag.keyword.LuceneKeywordIndex;
 import com.agent.sw.util.BizContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +10,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -32,6 +35,8 @@ public class BizVectorStore implements VectorStore {
     public BizVectorStore(EmbeddingModel embeddingModel) {
         this.embeddingModel = embeddingModel;
     }
+    @Autowired
+    private LuceneKeywordIndex  luceneKeywordIndex;
 /*
     * 添加本地的json向量数据库
     * @param
@@ -81,26 +86,37 @@ public class BizVectorStore implements VectorStore {
     * @return
     * */
     private void writeJson(Path file, String source, List<Document> docs) {
-       try {
+        //先写向量json
+        try {
             // 组装成 { "source": xxx, "chunks": [...] }
             Map<String, Object> root = new LinkedHashMap<>();
             root.put("source", source);
-               List<Map<String, Object>> chunks = new ArrayList<>();
+            List<Map<String, Object>> chunks = new ArrayList<>();
             for (Document doc : docs) {
-            Map<String, Object> c = new LinkedHashMap<>();
-              c.put("text", doc.getText());
-            //      将内容向量化
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("text", doc.getText());
+                //      将内容向量化
                 String embedSource = String.valueOf(
                         doc.getMetadata().getOrDefault("embeddingText", doc.getText()));
                 c.put("embedding", toList(embeddingModel.embed(embedSource)));
-              c.put("metadata", doc.getMetadata());
-              chunks.add(c);
+                c.put("metadata", doc.getMetadata());
+                chunks.add(c);
             }
             root.put("chunks", chunks);
             mapper.writerWithDefaultPrettyPrinter().writeValue(file.toFile(), root);
-       } catch (Exception e) {
-           throw new RuntimeException("写入向量文件失败: " + file, e);
-       }
+        } catch (Exception e) {
+            throw new RuntimeException("写入向量文件失败: " + file, e);
+        }
+
+        //写关键词索引
+        try {
+            luceneKeywordIndex.indexDocument(source, docs);
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "关键词索引写入失败，向量 JSON 已写入。source=" + source,
+                    e
+            );
+        }
     }
 /*
     * 将向量类数组封装为列表集合

@@ -1,0 +1,14 @@
+agent:
+  mcp:
+    servers:
+      learn:
+        type: remote
+        url: https://learn.microsoft.com/api/mcp
+        enabled: false
+
+      blender:
+        type: local
+        command:
+          - 'D:\Python\Scripts\uvx.exe'
+          - mcp-for-blender
+        enabled: false

@@ -1,6 +1,7 @@
 package com.agent.sw.tools.terminal;
 
 /** 后端绑定的当前会话，不从模型工具参数读取。 */
+
 public final class TerminalSessionContext {
     private static final ThreadLocal<String> CURRENT = new ThreadLocal<>();
 

@@ -3,7 +3,6 @@ package com.agent.sw.mapper;
 import com.agent.sw.core.model.AgentMessage;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-
 import java.util.List;
 
 @Mapper

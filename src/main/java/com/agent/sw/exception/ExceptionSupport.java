@@ -45,6 +45,12 @@ public final class ExceptionSupport {
         Throwable cause = exception;
 
         while (cause != null) {
+        if (cause instanceof LlmOutputLimitException limitException) {
+    return new ErrorInfo(
+            HttpStatus.BAD_GATEWAY,
+            limitException.getMessage()
+    );
+}
             if (cause instanceof ConnectException) {
                 return new ErrorInfo(
                         HttpStatus.BAD_GATEWAY,

@@ -1,4 +1,4 @@
-package com.agent.sw.tools;
+package com.agent.sw.tools.other;
 
 import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONArray;
@@ -8,7 +8,6 @@ import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.ExecutionMode;
 import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.annotation.ToolParam;
-import com.agent.sw.core.permission.PermissionPolicy;
 import com.agent.sw.properties.WeatherProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package com.agent.sw.tools;
+package com.agent.sw.tools.other;
 
 import com.agent.sw.core.annotation.AgentTool;
 import com.agent.sw.core.annotation.ExecutionMode;

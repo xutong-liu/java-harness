@@ -5,6 +5,7 @@ import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.hook.events.ToolExecResult;
 import com.agent.sw.core.llm.LlmClient;
+import com.agent.sw.core.mcp.McpToolProvider;
 import com.agent.sw.core.model.AgentMessage;
 import com.agent.sw.core.model.AgentRunResult;
 import com.agent.sw.core.tool.ToolBatchExecutor;
@@ -35,6 +36,8 @@ public class AgentExecutor {
     private ToolBatchExecutor toolBatchExecutor;
     @Autowired
     private ToolScanner toolScanner;
+    @Autowired
+    private McpToolProvider mcpToolProvider;
 
     @Value("${agent.execution.max-rounds:10}")
     private int maxRound = 10;
@@ -108,7 +111,7 @@ public class AgentExecutor {
             //先进行白名单测试，查看模型是否编造不存在的工具
             boolean isRealTool=true;
             List<String> toolNamesList = toolScanner.getToolNamesByBiz(serviceName);
-
+            toolNamesList.addAll(mcpToolProvider.getModelToolNames());
 
             //遍历模型需要的工具，如果模型需要的工具不存在则给模型返回提示信息
             for (AgentMessage.ToolCall toolCall : toolCalls) {

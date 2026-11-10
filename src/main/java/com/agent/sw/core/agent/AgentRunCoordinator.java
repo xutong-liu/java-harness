@@ -2,6 +2,7 @@ package com.agent.sw.core.agent;
 
 import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
+import com.agent.sw.core.mcp.McpToolProvider;
 import com.agent.sw.core.memory.LlmCompressor;
 import com.agent.sw.core.memory.MemoryStore;
 import com.agent.sw.core.memory.UserMessageQueue;
@@ -46,19 +47,22 @@ public class AgentRunCoordinator {
     private final MemoryStore memoryStore;
     private final LlmCompressor compressor;
     private final UserMessageQueue messageQueue;
+    private final McpToolProvider mcpToolProvider;
 
     public AgentRunCoordinator(
             AgentExecutor agentExecutor,
             ToolScanner toolScanner,
             MemoryStore memoryStore,
             LlmCompressor compressor,
-            UserMessageQueue messageQueue
+            UserMessageQueue messageQueue,
+            McpToolProvider mcpToolProvider
     ) {
         this.agentExecutor = agentExecutor;
         this.toolScanner = toolScanner;
         this.memoryStore = memoryStore;
         this.compressor = compressor;
         this.messageQueue = messageQueue;
+        this.mcpToolProvider = mcpToolProvider;
     }
 
     /** 将同一会话的新消息交给现有插话队列，运行中的内核会在下一轮读取。 */
@@ -140,7 +144,7 @@ public class AgentRunCoordinator {
                             business.serviceName(),
                             exclude
                     );
-
+            tools.addAll(mcpToolProvider.getModelTools());
             Map<String, Object> schema =
                     business.outputSchema();
 

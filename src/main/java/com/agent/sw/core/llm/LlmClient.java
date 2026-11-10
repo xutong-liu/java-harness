@@ -9,6 +9,7 @@ import com.agent.sw.core.hook.events.AgentEvent;
 import com.agent.sw.core.hook.events.AgentEvents;
 import com.agent.sw.core.model.LlmConfig;
 import com.agent.sw.core.model.AgentMessage;
+import com.agent.sw.exception.LlmOutputLimitException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -136,7 +137,10 @@ public class LlmClient {
                 throw new RuntimeException("响应无 choices: " + response.body());
             }
             //   解析 message 字段
-            JSONObject message = choices.getJSONObject(0).getJSONObject("message");
+            JSONObject choice = choices.getJSONObject(0);
+            checkFinishReason(choice);
+
+            JSONObject message = choice.getJSONObject("message");
             if (message == null) {
                 throw new RuntimeException("响应无 message: " + response.body());
             }
@@ -227,9 +231,16 @@ while ((line = reader.readLine()) != null) {
     JSONArray choices = chunk.getJSONArray("choices");
     if (choices == null || choices.isEmpty())
         continue;
-    JSONObject delta = choices.getJSONObject(0).getJSONObject("delta");
-    if (delta == null)
+    JSONObject choice = choices.getJSONObject(0);
+
+// 必须放在 delta 的空值判断前。
+// 结束分片可能没有内容，但仍携带 finish_reason。
+    checkFinishReason(choice);
+
+    JSONObject delta = choice.getJSONObject("delta");
+    if (delta == null) {
         continue;
+    }
         
         // 提取当前分片的思考内容
 String reasoningContent = delta.getStr("reasoning_content");
@@ -294,6 +305,14 @@ sink.accept(AgentEvents.llmReasoning(reasoningContent));
                 log.error("流式调用失败", e);
                 throw new RuntimeException("流式调用失败: " + e.getMessage(), e);
             }
+        }
+    }
+    /**
+     * 检查模型是否因长度限制而提前停止。
+     */
+    private void checkFinishReason(JSONObject choice) {
+        if ("length".equals(choice.getStr("finish_reason"))) {
+            throw new LlmOutputLimitException();
         }
     }
 }

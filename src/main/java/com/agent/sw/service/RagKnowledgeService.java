@@ -12,7 +12,6 @@ import com.agent.sw.util.BizContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
@@ -38,8 +37,6 @@ public class RagKnowledgeService{
         this.vectorStore = vectorStore;
         this.imageDescriber = imageDescriber;
     }
-    @Value("${agent.vector-store.path:${user.home}/.agent-switch/data/vector.json}")
-    private String vectorStorePath;
 /*
     * 用于把文档放到向量数据库里面
     * @param 
@@ -79,7 +76,6 @@ public class RagKnowledgeService{
                     }
                 }
             }
-
             //最后别忘了 flush 剩余的文本
             if (textBuf.length() > 0) {
                 chunkIndex = flushText(chunks, textBuf.toString(), sourceName, chunkIndex);

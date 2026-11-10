@@ -5,7 +5,7 @@ import com.agent.sw.controller.ChatController;
 import com.agent.sw.core.agent.AgentRunCoordinator;
 import com.agent.sw.service.ChatAssistantService;
 import com.agent.sw.service.ChatHistoryService;
-import com.agent.sw.tools.WriteFileTool;
+import com.agent.sw.tools.io.WriteFileTool;
 import com.agent.sw.tools.terminal.ApprovalRequest;
 import com.agent.sw.tools.terminal.PendingCommandRegistry;
 import com.agent.sw.tools.terminal.TerminalSessionContext;
