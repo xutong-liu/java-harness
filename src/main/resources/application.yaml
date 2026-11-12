@@ -43,7 +43,7 @@ rag:
     max-chunk-size: 500
     overlap: 50
     min-chunk-size: 10
-  load: true
+  load: false
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
