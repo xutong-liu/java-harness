@@ -9,9 +9,9 @@
         <relativePath/>
     </parent>
     <groupId>com.agent</groupId>
-    <artifactId>agent-switch</artifactId>
+    <artifactId>java-harness</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>agent-switch</name>
+    <name>Java Harness</name>
     <description>手搓智能体 基于 OpenAI 兼容协议自研 ReAct 循环</description>
     <url/>
     <licenses>

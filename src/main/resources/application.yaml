@@ -9,10 +9,10 @@ spring:
   profiles:
     active: real-password
   application:
-    name: agent-switch
+    name: java-harness
   datasource:
     driver-class-name: org.sqlite.JDBC
-    url: jdbc:sqlite:${user.home}/.agent-switch/data/agent.db?journal_mode=WAL&busy_timeout=5000
+    url: jdbc:sqlite:${user.home}/.java-harness/data/agent.db?journal_mode=WAL&busy_timeout=5000
   sql:
     init:
       mode: always
@@ -52,7 +52,7 @@ mybatis:
     map-underscore-to-camel-case: true
 
 agent:
-  workspace: ${user.home}/.agent-switch
+  workspace: ${user.home}/.java-harness
 
   terminal:
     enabled: true

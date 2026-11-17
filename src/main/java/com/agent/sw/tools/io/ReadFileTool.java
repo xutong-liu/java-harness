@@ -53,8 +53,7 @@ public class ReadFileTool {
      * */
     @AgentTool(
             toolName = "readFile",
-            description = "读取本机文件内容，支持常见文本文件、DOCX 和 PDF。path 可传本机绝对路径，也可传工作区相对路径。用户提供文件路径或本次上传文件的路径时，调用本工具读取实际内容。",
-            biz = "default"
+            description = "读取本机文件内容，支持常见文本文件、DOCX 和 PDF。path 可传本机绝对路径，也可传工作区相对路径。用户提供文件路径或本次上传文件的路径时，调用本工具读取实际内容。"
     )
     public String readFile(
             @ToolParam(name = "path", value = "文件的绝对路径，或以 Agent 工作区为基准的相对路径；上传文件使用上传接口返回的 path", required = true)

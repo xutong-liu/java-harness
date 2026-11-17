@@ -12,8 +12,6 @@ public @interface AgentTool {
     String toolName() default "";
     //描述
     String description () default "";
-    //归属业务
-    String biz() default "default";
     //工具的串并行
     ExecutionMode model() default ExecutionMode.SEQUENTIAL;
     //对模型使改工具的权限

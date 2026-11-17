@@ -1,4 +1,4 @@
--- agent-switch 本地数据表结构
+-- Java Harness 本地数据表结构
 -- 全部 IF NOT EXISTS，重复启动安全
 
 -- ============ 对话记忆 ============

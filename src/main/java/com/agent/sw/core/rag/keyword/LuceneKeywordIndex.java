@@ -36,7 +36,7 @@ public class LuceneKeywordIndex {
     * 关键词索引根目录
     * */
     private static final Path indexBasePath  =
-            Path.of(System.getProperty("user.home"), ".agent-switch", "data","keyword-index");
+            Path.of(System.getProperty("user.home"), ".java-harness", "data","keyword-index");
 
     /*
         * 把文档chunk写入关键词索引

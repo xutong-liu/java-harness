@@ -58,7 +58,6 @@ public class KnowledgeTool {
                   query 应写成完整的问题，并包含重要实体、文件名和要查找的信息。
                   普通闲聊或不依赖接入资料的问题无需调用。
                   """,
-                   biz = "default",
                    model = ExecutionMode.PARALLEL
            )
            public String searchKnowledge(

@@ -7,9 +7,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 @EnableAsync
 @SpringBootApplication
-public class TongAgentApplication {
+public class JavaHarnessApplication {
     public static void main(String[] args) {
-        SpringApplication.run(TongAgentApplication.class, args);
+        SpringApplication.run(JavaHarnessApplication.class, args);
     }
 
 }

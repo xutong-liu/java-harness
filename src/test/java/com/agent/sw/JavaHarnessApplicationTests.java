@@ -10,7 +10,7 @@ import java.io.IOException;
 
 @SpringBootTest
 @Slf4j
-class TongAgentApplicationTests {
+class JavaHarnessApplicationTests {
     @Autowired
     private ImageDescriber imageDescriber;
     @Test

@@ -46,7 +46,6 @@ public class WriteFileTool {
                       根据内容生成合适的文件名；
                       如果用户指定了文件名，则使用用户指定的名称。
                     """,
-            biz = "default",
             permission = PermissionDecision.ALLOW
     )
     public String  writeWorkspaceFile(
@@ -134,7 +133,6 @@ public class WriteFileTool {
             每次写入都需要前端确认，批准后才能新建文件或覆盖已有文件。
             拒绝或确认超时不会写入，只有工具返回成功时才能声称文件已保存。
             """,
-            biz = "default",
             permission = PermissionDecision.ALLOW
     )
     public String  writeExternalFile(

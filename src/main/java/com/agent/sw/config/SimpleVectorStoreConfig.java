@@ -16,7 +16,7 @@ import java.nio.file.Path;
 @Slf4j
 @ConditionalOnProperty(name = "agent.vector-store.type", havingValue = "simple", matchIfMissing = true)
 public class SimpleVectorStoreConfig {
-    @Value("${agent.vector-store.path:${user.home}/.agent-switch/data/vector.json}")
+    @Value("${agent.vector-store.path:${user.home}/.java-harness/data/vector.json}")
     private String vectorStorePath;
 
     @Bean

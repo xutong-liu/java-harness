@@ -54,7 +54,6 @@ public class TerminalTool {
                     outputTruncated=true 表示触及捕获上限，整份命令输出未完整保留。
                     失败命令的错误输出也可能需要分批读取。
                     """,
-            biz = "default",
             model = ExecutionMode.SEQUENTIAL,
             permission = PermissionDecision.ALLOW
     )
@@ -137,7 +136,6 @@ public class TerminalTool {
                     只允许读取当前会话的输出，过期的输出无法继续读取。
                     每页保留原命令的执行状态；读取日志不能修正命令失败。
                     """,
-            biz = "default",
             model = ExecutionMode.SEQUENTIAL,
             permission = PermissionDecision.ALLOW
     )

@@ -14,9 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -109,9 +108,29 @@ public class AgentExecutor {
             //---若需要使用工具
             List<AgentMessage.ToolCall> toolCalls = response.getToolCalls();
             //先进行白名单测试，查看模型是否编造不存在的工具
-            boolean isRealTool=true;
-            List<String> toolNamesList = toolScanner.getToolNamesByBiz(serviceName);
-            toolNamesList.addAll(mcpToolProvider.getModelToolNames());
+            // 本次实际提供给模型的工具，才允许执行
+            Set<String> toolNamesList = new HashSet<>();
+
+            for (Map<String, Object> tool : tools) {
+
+                Object functionValue = tool.get("function");
+
+                if (!(functionValue instanceof Map<?, ?> function)) {
+                    throw new IllegalArgumentException("工具定义缺少 function");
+                }
+
+                Object nameValue = function.get("name");
+
+                if (!(nameValue instanceof String toolName)
+                        || toolName.isBlank()) {
+                    throw new IllegalArgumentException("工具定义缺少有效名称");
+                }
+
+                toolNamesList.add(toolName);
+            }
+
+            // 默认本轮工具调用都在允许范围内
+            boolean isRealTool = true;
 
             //遍历模型需要的工具，如果模型需要的工具不存在则给模型返回提示信息
             for (AgentMessage.ToolCall toolCall : toolCalls) {

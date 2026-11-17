@@ -50,13 +50,14 @@ public class McpToolProvider implements ApplicationRunner {
     private final Map<String, McpSyncClient> clients =
             new LinkedHashMap<>();
 
-    // 所有已启用服务提供给模型的工具定义。
-    private final List<Map<String, Object>> modelTools =
-            new ArrayList<>();
-
-    // 所有已注册的 MCP 工具名称。
-    private final List<String> modelToolNames =
-            new ArrayList<>();
+    /**
+     * 每个 MCP 服务各自提供的工具定义。
+     *
+     * key：服务配置名称，例如 learn、blender
+     * value：该服务发现到的工具
+     */
+    private final Map<String, List<Map<String, Object>>> toolsByServer =
+            new LinkedHashMap<>();
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
@@ -89,6 +90,9 @@ public class McpToolProvider implements ApplicationRunner {
                 clients.put(serverName, client);
 
                 client.initialize();
+
+                // 该服务可能提供零个或多个工具
+                toolsByServer.put(serverName, new ArrayList<>());
 
                 // 分页发现并注册当前服务的工具。
                 discoverTools(serverName, client);
@@ -286,17 +290,12 @@ public class McpToolProvider implements ApplicationRunner {
                 PermissionDecision.ALLOW
         );
 
-        modelTools.add(Map.of(
-                "type", "function",
-                "function", function
-        ));
-
-        modelToolNames.add(modelToolName);
-
-        log.info(
-                "已注册 MCP 工具：服务={}，工具={}",
-                serverName,
-                modelToolName
+        // 按所属服务保存工具定义
+        toolsByServer.get(serverName).add(
+                Map.of(
+                        "type", "function",
+                        "function", function
+                )
         );
     }
 
@@ -331,17 +330,72 @@ public class McpToolProvider implements ApplicationRunner {
     }
 
     /**
-     * 保留现有接口：供 Coordinator 获取工具定义。
+     * 获取当前 Agent 允许使用的 MCP 服务所提供的工具。
+     *
+     * 未配置的服务名：报配置错误。
+     * 已配置但禁用的服务：不提供工具。
      */
-    public List<Map<String, Object>> getModelTools() {
-        return new ArrayList<>(modelTools);
-    }
+    public List<Map<String, Object>> getModelTools(
+            List<String> allowedServerNames
+    ) {
+        List<Map<String, Object>> result = new ArrayList<>();
 
-    /**
-     * 保留现有接口：供 Executor 获取工具白名单。
-     */
-    public List<String> getModelToolNames() {
-        return new ArrayList<>(modelToolNames);
+        if (allowedServerNames == null || allowedServerNames.isEmpty()) {
+            return result;
+        }
+
+        // 去重，同时保留配置顺序
+        for (String serverName : new LinkedHashSet<>(allowedServerNames)) {
+
+            McpProperties.ServerConfig config =
+                    properties.getServers().get(serverName);
+
+            if (config == null) {
+                throw new IllegalArgumentException(
+                        "Agent 配置了不存在的 MCP 服务：" + serverName
+                );
+            }
+
+            // 应用没有启用该服务，就不向 Agent 提供工具
+            if (!config.isEnabled()) {
+                continue;
+            }
+
+            List<Map<String, Object>> serverTools =
+                    toolsByServer.get(serverName);
+
+            if (serverTools == null) {
+                throw new IllegalStateException(
+                        "MCP 服务尚未完成工具发现：" + serverName
+                );
+            }
+
+            for (Map<String, Object> tool : serverTools) {
+
+                // 工具定义由本类 registerMcpTool() 统一组装
+                Object functionValue = tool.get("function");
+
+                if (!(functionValue instanceof Map<?, ?> function)
+                        || !(function.get("name") instanceof String toolName)) {
+                    throw new IllegalStateException(
+                            "MCP 工具定义格式错误，服务：" + serverName
+                    );
+                }
+
+                PermissionDecision permission =
+                        toolInvoker.getToolPermission(toolName);
+
+                // 保留工具权限过滤
+                if (permission == null
+                        || permission == PermissionDecision.DENY) {
+                    continue;
+                }
+
+                result.add(tool);
+            }
+        }
+
+        return result;
     }
 
     /**
@@ -358,5 +412,6 @@ public class McpToolProvider implements ApplicationRunner {
         });
 
         clients.clear();
+        toolsByServer.clear();
     }
 }

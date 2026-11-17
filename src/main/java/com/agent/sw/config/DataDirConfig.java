@@ -14,7 +14,7 @@ public class DataDirConfig {
 
     // 和 yaml 里的 datasource url 保持一致
     private static final Path DATA_DIR =
-            Path.of(System.getProperty("user.home"), ".agent-switch", "data");
+            Path.of(System.getProperty("user.home"), ".java-harness", "data");
 
     @PostConstruct
     public void init() {

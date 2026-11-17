@@ -1,8 +1,9 @@
 package com.agent.sw.core.agent;
-import com.agent.sw.constant.GlobalConstant;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 @Slf4j
@@ -41,6 +42,15 @@ public abstract class AbstractAgentService {
 
     //    对话记忆使用key前缀
     protected abstract String keyMemoryPrefix();
+    
+    //当前 Agent 允许使用的本地工具，默认没有
+    protected List<String> allowedTools() {
+    return List.of();
+}
+    //当前这个agent允许使用的mcp服务
+    protected List<String> allowedMcpServers() {
+    return List.of();
+    }
     //    最大承受的token数量
     protected int compressThreshold() {
         return defaultCompressThreshold;
@@ -49,6 +59,7 @@ public abstract class AbstractAgentService {
     protected int retainTokens() {
         return defaultRetainTokens;
     }
+
 
     /**
      * 简单任务，不使用会话记忆。

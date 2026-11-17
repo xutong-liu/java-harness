@@ -1794,7 +1794,7 @@ function createDOMPurify() {
 	* Removes range markers (processing instructions, comments with markup)
 	* and strips linkage attributes. It cannot undo a patch that already fired.
 	*
-	* TODO: if the shipped feature can patch through `for` on <label>/<output>,
+	*
 	* drop that pair here too (see test/declarative-patch-probe.html).
 	*
 	* @param root the in-place root to sweep

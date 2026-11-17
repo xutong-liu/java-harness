@@ -28,8 +28,20 @@ public class CollaborationTool {
         * */
     @AgentTool(
             toolName ="delegateTask",
-            description = "",
-            biz = "对话助手",
+            description = """
+                将一个明确的子任务委派给已注册的子 Agent，并等待其返回结果。
+                适合需要专门能力，或可以从当前任务中独立拆出的工作。
+                简单任务可以自行完成，无需委派。
+
+                agentName 必须使用已注册的子 Agent 名称：
+                - travelAgent：处理旅游咨询、行程规划及相关任务，
+                  实际可执行的操作取决于其已配置并启用的工具。
+
+                task 应包含明确目标、必要背景、约束条件和期望返回的内容。
+                子 Agent 不会自动获得当前完整对话，需要显式提供必要信息。
+                不要将尚未得到的前置结果作为已知条件；有依赖的任务应等待前一步完成后再委派。
+                子 Agent 返回后，由当前 Agent 核对结果并继续处理或汇总答复。
+                """,
             model = ExecutionMode.SEQUENTIAL
     )
     public String delegateTask(

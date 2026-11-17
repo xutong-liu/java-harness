@@ -35,18 +35,14 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
 
 
     /*
-     * 根据业务名称，拿取工具的schema格式信息
-     * @param
-     * @return
+     * 本地工具的公共注册表。
+     *
+     * key：工具名称
+     * value：提供给模型的工具 Schema
      * */
-    private final Map<String, List<Map<String, Object>>> toolsByBiz = new HashMap<>();
-    /*
-        * 根据业务名字,拿取工具的名字
-        * @param
-        * @return
-        * */
+    private final Map<String, Map<String, Object>> toolsByName =
+            new LinkedHashMap<>();
 
-    private  final Map<String, List<String>> toolNamesByBiz = new HashMap<>();
 
     //    拿到spring容器，并赋值
     @Override
@@ -55,84 +51,129 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
     }
 
     // 这个方法会在 Bean 初始化完成后，被 Spring 自动调用一次
-//    拿取容器里面的
+    //    拿取容器里面的
     public void scan() {
+
 //        拿取容器里面所有名字
         String[] beanDefinitionNames = context.getBeanDefinitionNames();
         for (String beanDefinitionName : beanDefinitionNames) {
+
             //        遍历每个名字，获取他们的bean实例对象
             if (beanDefinitionName.equals("toolScanner")) {
                 continue;
             }
+
             Object bean;
             try {
                 bean = context.getBean(beanDefinitionName);
             } catch (Exception e) {
                 continue;
             }
+
 //            拿取对象的方法
             Class<?> targetClass = AopUtils.getTargetClass(bean);
+
             Method[] methods = ReflectionUtils.getAllDeclaredMethods(targetClass);
-            for (Method tagetMethod : methods) {
-//                找到方法中带有AgentTool的方法
-                if (tagetMethod.isAnnotationPresent(AgentTool.class)) {
-                    AgentTool annotation = tagetMethod.getAnnotation(AgentTool.class);
-                    log.info("方法名称,{}", tagetMethod.getName());
-                   log.info("工具名称，{}",annotation.toolName());
-                   log.info("备注，{}",annotation.description());
-                    log.info("归属业务 {}",annotation.biz());
-                    log.info("权限为： {}",annotation.biz());
-//                    判断此工具的返回值是否为模型能够理解的字符串类型
-                    if (tagetMethod.getReturnType() != String.class) {
-                        throw new IllegalStateException("工具方法必须返回 String: " + tagetMethod.getName());
-                    }
 
-                    Map<String, Object> schema = buildSchema(tagetMethod);
+            for (Method method : methods) {
 
-//                    存入工具的的执行模式
-                    ExecutionMode model = annotation.model();
-                    //存入此工具的执行权限
-                    PermissionDecision toolPermission = annotation.permission();
+                AgentTool annotation = method.getAnnotation(AgentTool.class);
 
-//                    存业务名称，根据业务名称找到对应工具的信息
-                    toolsByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(schema);
-
-//                    存业务名称，根据业务名称找到对应工具的名字
-                    toolNamesByBiz.computeIfAbsent(annotation.biz(), k -> new ArrayList<>()).add(annotation.toolName());
-
-//                    存工具的使用手册(告诉java程序如何使用)
-                    toolInvoker.register(annotation.toolName(),
-                            args -> invokeByReflection(bean, tagetMethod, args),model,toolPermission);
+                if (annotation == null) {
+                    continue;
                 }
+
+                //拿取工具的名字
+                String toolName = annotation.toolName();
+
+                if (toolName == null || toolName.isBlank()) {
+                    throw new IllegalStateException(
+                            "工具名称不能为空：" + method.getName()
+                    );
+                }
+
+                if (method.getReturnType() != String.class) {
+                    throw new IllegalStateException(
+                            "工具方法必须返回 String：" + method.getName()
+                    );
+                }
+
+                if (toolsByName.containsKey(toolName)) {
+                    throw new IllegalStateException(
+                            "工具名称重复：" + toolName
+                    );
+                }
+
+                // 组装工具的使用说明
+                Map<String, Object> schema = buildSchema(method);
+
+                // 注册工具的实际执行函数
+                toolInvoker.register(
+                        toolName,
+                        args -> invokeByReflection(bean, method, args),
+                        annotation.model(),
+                        annotation.permission()
+                );
+
+                // 保存工具定义
+                toolsByName.put(toolName, schema);
+
+                log.info("[工具注册] name={} mode={} permission={}",
+                        toolName,
+                        annotation.model(),
+                        annotation.permission());
             }
         }
     }
     /*
-        * 按业务名拿工具清单，并排除指定工具
+        * 根据当前 Agent 的工具清单，获取工具定义。
         * @param 
         * @return
         * */
-    public List<Map<String, Object>> getToolDefinitions(String biz, List<String> excludeToolNames) {
-        List<Map<String, Object>> result = new ArrayList<>();
-        result.addAll(toolsByBiz.getOrDefault("default", Collections.emptyList()));
-        result.addAll(toolsByBiz.getOrDefault(biz, Collections.emptyList()));
+    public List<Map<String, Object>> getToolDefinitions(List<String> allowedToolNames,
+                                                        List<String> excludeToolNames) {
 
-        // 不向模型提供 DENY 工具。
-        result.removeIf(tool -> {
-            String toolName = extractToolNameFromSchema(tool);
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        // 没有配置工具时，不开放工具
+        if (allowedToolNames == null || allowedToolNames.isEmpty()) {
+            return result;
+        }
+
+        Set<String> excluded = excludeToolNames == null
+                ? Set.of()
+                : new HashSet<>(excludeToolNames);
+
+        // 同一个工具名只处理一次，并保留配置顺序
+        Set<String> allowedNames =
+                new LinkedHashSet<>(allowedToolNames);
+
+        for (String toolName : allowedNames) {
+
+            Map<String, Object> schema = toolsByName.get(toolName);
+
+            if (schema == null) {
+                throw new IllegalArgumentException(
+                        "Agent 配置了未注册的本地工具：" + toolName
+                );
+            }
+
+            if (excluded.contains(toolName)) {
+                continue;
+            }
 
             PermissionDecision permission =
                     toolInvoker.getToolPermission(toolName);
 
-            return permission == PermissionDecision.DENY;
-        });
+            // 继续保留你原来的权限过滤
+            if (permission == null
+                    || permission == PermissionDecision.DENY) {
+                continue;
+            }
 
-
-        if (excludeToolNames == null || excludeToolNames.isEmpty()) {
-            return result;
+            result.add(schema);
         }
-        // 过滤（内部还是得解析，但只在一处）
-        result.removeIf(t -> excludeToolNames.contains(extractToolNameFromSchema(t)));
+
         return result;
     }
 /*
@@ -267,16 +308,5 @@ public class ToolScanner implements ApplicationContextAware, ApplicationRunner {
             return GlobalConstant.TOOL_ERROR_PREFIX+"工具执行失败 " + e.getMessage();
         }
 
-    }
-    /*
-        * 调用方法往toolNamesByBiz里面存入东西
-        * @param
-        * @return
-        * */
-    public List<String> getToolNamesByBiz(String biz) {
-        List<String> result = new ArrayList<>();
-        result.addAll(toolNamesByBiz.getOrDefault("default", Collections.emptyList()));
-        result.addAll(toolNamesByBiz.getOrDefault(biz, Collections.emptyList()));
-        return result;
     }
 }

@@ -204,7 +204,7 @@ import { renderMessageAvatar } from "/chat-avatar.js?v=1";
     mark.className = "zcode-sidebar-mark";
     mark.innerHTML = renderMessageAvatar("assistant");
     const brandText = document.createElement("div");
-    brandText.innerHTML = '<strong>tong-agent</strong><span>本地智能体工作台</span>';
+    brandText.innerHTML = '<strong>Java Harness</strong><span>本地智能体工作台</span>';
     brand.append(mark, brandText);
 
     const newChat = document.createElement("button");

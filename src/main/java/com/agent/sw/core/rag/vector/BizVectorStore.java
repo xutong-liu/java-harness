@@ -28,7 +28,7 @@ public class BizVectorStore implements VectorStore {
     private final EmbeddingModel embeddingModel;
 
     private final Path baseDir = Path.of(
-            System.getProperty("user.home"), ".agent-switch", "data", "vectors");
+            System.getProperty("user.home"), ".java-harness", "data", "vectors");
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -256,13 +256,13 @@ public class BizVectorStore implements VectorStore {
     }
     @Override
     public void delete(List<String> ids) {
-        // TODO 第5步填（按 chunk id 删，用不到可先空着）
+        // TODO 项目目前用不到不进行重写
     }
 
 
     @Override
     public void delete(String filterExpression) {
-        // TODO 第5步填（按 source 删文件）
+        // TODO 项目目前用不到不进行重写
     }
     @Override
     public void delete(Filter.Expression filterExpression) {

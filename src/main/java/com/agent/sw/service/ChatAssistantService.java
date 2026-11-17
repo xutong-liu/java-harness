@@ -4,6 +4,7 @@ import com.agent.sw.core.agent.AbstractAgentService;
 import com.agent.sw.exception.ExceptionSupport;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -66,6 +67,19 @@ public class ChatAssistantService extends AbstractAgentService {
     @Override
     protected boolean enableMemory() {
         return true;
+    }
+
+    @Override
+    protected List<String> allowedTools() {
+        return List.of(
+                "readFile",
+                "writeWorkspaceFile",
+                "writeExternalFile",
+                "searchKnowledge",
+                "terminal",
+                "readTerminalOutput",
+                "delegateTask"
+        );
     }
 
     @Override

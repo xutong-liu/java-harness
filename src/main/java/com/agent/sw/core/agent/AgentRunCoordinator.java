@@ -141,10 +141,17 @@ public class AgentRunCoordinator {
 
             List<Map<String, Object>> tools =
                     toolScanner.getToolDefinitions(
-                            business.serviceName(),
+                            business.allowedTools(),
                             exclude
                     );
-            tools.addAll(mcpToolProvider.getModelTools());
+
+            // 只追加当前 Agent 选择的 MCP 服务所提供的工具
+            tools.addAll(
+                    mcpToolProvider.getModelTools(
+                            business.allowedMcpServers()
+                    )
+            );
+
             Map<String, Object> schema =
                     business.outputSchema();
 
