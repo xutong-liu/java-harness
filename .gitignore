@@ -32,6 +32,6 @@ build/
 
 ### VS Code ###
 .vscode/
-src/main/resources/application-real-password.yaml
-/src/main/resources/static/assets/index-DUx1nJYG.css
-/src/main/resources/static/assets/index-DWW9Hysv.js
+harness-app/src/main/resources/application-real-password.yaml
+/harness-app/src/main/resources/static/assets/index-DUx1nJYG.css
+/harness-app/src/main/resources/static/assets/index-DWW9Hysv.js

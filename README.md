@@ -31,6 +31,53 @@ Java Harness 是使用 Java 21 和 Spring Boot 编写的 Agent Harness 实践项
 
 `delegateTask` 也是一个工具。它在执行过程中调用已注册子 Agent 的同一套内核，将子任务结果作为工具结果交回主 Agent。
 
+## 在 Java 代码中运行 Agent
+
+从 Spring 注入一个 `AbstractAgentService` 的具体实现，例如 `ChatAssistantService`。在 Controller、定时任务或其他 Service 中调用它的 `run(...)` 方法。两个重载都会等待本次任务完成，然后返回最终回答 `String`。运行异常会抛给调用方。
+
+| 参数 | 用途 |
+| --- | --- |
+| `question` | 本次交给 Agent 的问题或任务文本。传入 `null` 或空白字符串会抛出 `IllegalArgumentException`。 |
+| `context` | `AgentRunContext`，用于传递会话 ID 和接收运行事件。省略时使用 `run(question)`，也可以将整个 `context` 传为 `null`。 |
+| `context.conversationId()` | 由应用管理的会话 ID。同一段对话的每轮调用使用同一个 ID。Agent 开启 `enableMemory()` 时会按这个 ID 读写对话记忆。它也用于关联运行中追加的消息。传 `null` 或空白字符串时，本次运行跳过会话记忆和插话队列。 |
+| `context.sink()` | `Consumer<AgentEvent>` 回调。运行期间会收到模型文本片段、工具开始和结束等事件，可以写日志或转发给前端。传 `null` 时可直接等待最终回答。 |
+
+`run(question)` 适合一次性任务，例如在定时任务里请 Agent 生成一条提醒。需要跟进上一轮对话或展示运行进度时，使用 `run(question, context)`。两项能力可以独立使用，例如 `new AgentRunContext(sessionId, null)` 只使用会话，`new AgentRunContext(null, event -> ...)` 只接收事件。
+
+截图或 IDEA 中显示的 `business:`、`conversationId:`、`sink:` 是参数名提示。源码中的 `this` 表示当前 Agent Service 实例。`run(...)` 会把它交给 `AgentRunCoordinator` 执行任务。调用方只传问题和所需的会话信息。
+
+### 示例：带记忆和进度的多轮对话
+
+用户先告诉助手「下周要去洛阳两天」，接着追问「第一天怎么安排」。应用在两轮中复用会话 ID，回调在运行期间记录事件。实际接入聊天页时，由应用保存会话 ID，每收到一条消息调用一次 `run(...)`。
+
+```java
+import com.agent.sw.core.agent.AgentRunContext;
+import com.agent.sw.service.ChatAssistantService;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+public class TravelChatExample {
+    private final ChatAssistantService agent;
+
+    public TravelChatExample(ChatAssistantService agent) {
+        this.agent = agent;
+    }
+
+    public String suggestFirstDay() {
+        String sessionId = UUID.randomUUID().toString();
+        AgentRunContext context = new AgentRunContext(sessionId, event ->
+                System.out.println("Agent 事件 " + event.type()));
+
+        agent.run("我下周要去洛阳两天，偏好博物馆和历史古迹。请先记下。", context);
+        return agent.run("根据刚才的偏好，第一天怎么安排？", context);
+    }
+}
+```
+
+项目内的 `ChatController` 使用同一个重载，把事件回调接到 SSE 响应。示例中的 `ChatAssistantService` 已开启会话记忆。
+
 ## 环境要求
 
 - JDK 21。
@@ -46,7 +93,7 @@ SQLite 随应用使用，无需单独部署数据库。默认向量存储类型�
 
 ### 1. 配置本地模型与可选服务
 
-当前 `application.yaml` 激活 `real-password` 配置组，并引用其中的属性。新建 `src/main/resources/application-real-password.yaml`，可以使用下面的配置作为起点：
+当前 `application.yaml` 激活 `real-password` 配置组，并引用其中的属性。新建 `harness-app/src`，可以使用下面的配置作为起点：
 
 ```yaml
 application-real-password:
@@ -126,7 +173,6 @@ java -jar target/java-harness-0.0.1-SNAPSHOT.jar
 
 ```java
 import com.agent.sw.core.annotation.AgentTool;
-import com.agent.sw.core.annotation.ExecutionMode;
 import com.agent.sw.core.annotation.PermissionDecision;
 import com.agent.sw.core.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -244,13 +290,23 @@ Blender 示例还需要安装对应插件，并在 Blender 内启动插件服务
 这是两路召回加重排，重排不属于第三种索引。当前代码将完整 `query` 用于 Lucene 召回和重排，将 `keywords` 用于向量召回。
 
 - 文档解析、切分和入库由 `RagKnowledgeService` 等组件负责。
-- `LuceneKeywordIndex` 使用 `CJKAnalyzer`，按业务目录管理各文档的 chunk 索引。
-- 默认 `biz` 向量存储按业务读取本地 JSON 文件；另有 SimpleVectorStore 和 Milvus 配置。
+- `LuceneKeywordIndex` 使用 `CJKAnalyzer`，在配置目录中管理各文档的 chunk 索引。
+- 默认 `biz` 向量存储从配置目录读取本地 JSON 文件；另有 SimpleVectorStore 和 Milvus 配置。
 - `KnowledgeTool` 当前直接组装阿里云 Qwen 重排格式，读取 `output.results`，并按返回的 `index` 找回原候选 chunk。
 - 当前请求中的重排模型名 `qwen3.7-text-rerank`、返回条数等仍写在 `KnowledgeTool` 中；仅修改 YAML 的 `rerank.model` 不会改变该工具实际发送的模型名。
 - 重排失败会使本次检索工具调用失败，尚未实现重排不可用时的召回结果降级。
 
-默认 `rag.load: false`。当前 `RagLoaderConfig` 的入库文件列表仍包含开发机绝对路径；开启前需要替换为自己的文件路径。知识库管理 Controller 尚无可调用的入库、删除等 HTTP 接口。
+默认 `rag.load: false`。需要在应用启动时导入文档，可以在现有 `rag` 配置下打开 `load`，并把 `source-files` 配置为文件路径列表。
+
+```yaml
+rag:
+  load: true
+  source-files:
+    - "D:/knowledge/产品说明书.pdf"
+    - "D:/knowledge/常见问题.docx"
+```
+
+相对路径以应用的启动目录为准。`source-files` 默认为空列表，开启导入且列表为空时会记录日志并跳过。应用每次启动都会处理配置的文件。知识库管理 Controller 尚无可调用的入库、删除等 HTTP 接口。
 
 上传文件与知识库入库是两条流程：上传接口只保存文件，`readFile` 读取后也不会自动建立索引。
 
@@ -316,17 +372,17 @@ SSE 事件包含 `ready`、`agent_start`、`round_start`、`llm_token`、`tool_s
 用户目录/.java-harness/
 ├── data/
 │   ├── agent.db                 SQLite 会话与记忆数据
-│   ├── vectors/
-│   │   └── <业务名>/            文档向量 JSON
-│   └── keyword-index/
-│       └── <业务名>/            Lucene 管理的索引文件
+│   ├── vectors/                 文档向量 JSON
+│   └── keyword-index/           Lucene 管理的索引文件
 ├── uploads/                     上传文件
 └── generated/                   默认生成文件
 ```
 
 旧版本使用 `.agent-switch`。升级后程序默认读取 `.java-harness`，不会自动搬迁旧目录。需要沿用已有数据时，先停止应用并备份，再将用户目录下的 `.agent-switch` 重命名为 `.java-harness`；若两个目录都已存在，请先确认数据归属，不要直接覆盖。
 
-`agent.workspace` 控制上传文件、默认生成文件和相对读取路径的工作区。SQLite、业务向量库和关键词索引当前仍使用各自的数据路径配置或实现，修改工作区不会自动迁移这些数据。
+`agent.workspace` 控制上传文件、默认生成文件和相对读取路径的工作区。通过 `rag.storage.vector-dir` 和 `rag.storage.keyword-index-dir` 可以为当前部署指定知识库目录。SQLite 使用单独的数据源配置。
+
+如果旧索引在业务子目录里，停机后可以将单个知识库的向量 JSON 文件和 Lucene 索引文件分别复制到配置的目录。Lucene 的 `write.lock` 由运行时管理。切换前确认目标目录中的索引归属。
 
 `readFile` 支持本机绝对路径以及工作区相对路径，可读取操作系统允许访问的工作区外文件。`writeWorkspaceFile` 写入默认生成目录；指定目录写入使用 `writeExternalFile`，需要通过会话确认流程。
 
@@ -351,7 +407,7 @@ src/main/java/com/agent/sw/
 └── tools/                       文件、知识库、终端和委派工具
 ```
 
-浏览器工作台位于 `src/main/resources/static/`。项目技术栈还包括 SQLite、MyBatis、Hutool、Spring AI、Lucene、Tika、Tabula 和 MCP Java SDK。
+浏览器工作台位于 `harness-app/src`。项目技术栈还包括 SQLite、MyBatis、Hutool、Spring AI、Lucene、Tika、Tabula 和 MCP Java SDK。
 
 ## 当前边界与后续工作
 

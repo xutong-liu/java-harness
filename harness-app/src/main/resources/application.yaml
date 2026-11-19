@@ -1,0 +1,130 @@
+server:
+  port: 8080
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  profiles:
+    active: real-password
+  application:
+    name: java-harness
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:${user.home}/.java-harness/data/agent.db?journal_mode=WAL&busy_timeout=5000
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  ai:
+    vectorstore:
+      milvus:
+        client:
+          host: 127.0.0.1
+          port: 19530
+        databaseName: agent_switch
+        collectionName: agent_switch_knowledge
+        embeddingDimension: 1024
+        indexType: IVF_FLAT
+        metricType: COSINE
+  config:
+    import: classpath:mcp.yaml
+
+rag:
+  storage:
+    vector-dir: "${user.home}/.java-harness/data/vectors"
+    keyword-index-dir: "${user.home}/.java-harness/data/keyword-index"
+  retrieval:
+
+#   检索后取最后的条数
+    top-k: 10
+
+#   相似度值，最大值为一
+    similarity-threshold: 0.0
+  splitter:
+    max-chunk-size: 500
+    overlap: 50
+    min-chunk-size: 10
+  load: false
+  source-files: []
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.agent.sw.model
+  configuration:
+    map-underscore-to-camel-case: true
+
+agent:
+  workspace: ${user.home}/.java-harness
+
+  terminal:
+    enabled: true
+    default-timeout-seconds: 30
+    max-timeout-seconds: 120
+    max-output-bytes: 1048576
+    max-captured-chars: 1048576
+
+    ssh:
+      host: ${application-real-password.ssh.host}
+      port: ${application-real-password.ssh.port}
+      username: ${application-real-password.ssh.username}
+      password: ${application-real-password.ssh.password}
+      known-hosts: ${user.home}/.ssh/known_hosts
+      connect-timeout-ms: 10000
+
+    page-chars: 4000
+    output-ttl-seconds: 600
+    completed-retention-seconds: 30
+    max-cached-runs: 32
+
+  # 模型配置；密钥通过环境变量提供。
+  models:
+    chat:
+      base-url: ${application-real-password.Deepseek.base-url}
+      model: ${application-real-password.Deepseek.model}
+      api-key: ${application-real-password.Deepseek.api-key}
+      temperature: 0.3
+      max-tokens: 32768
+
+  #文本模型
+    embedding:
+      base-url: http://127.0.0.1:1234
+      model: text-embedding-bge-m3
+      api-key: ${EMBED_API_KEY:lm-studio}
+
+    # 重排模型实际接入时再填写。
+    rerank:
+      base-url: ${application-real-password.Qwen.base-url}
+      model: ${application-real-password.Qwen.model}
+      api-key: ${application-real-password.Qwen.api-key}
+
+# React循环最大次数
+  execution:
+    max-rounds: 25
+
+# 给模型发送请求的最大等待时间
+  llm:
+    timeout-ms: 120000
+
+# 压缩保留的消息的有token数
+  memory:
+    retain-tokens: 2000
+# 开始压缩的token数阈值
+    compress-threshold: 300000
+
+  #并行工具线程池的配置
+  tool-executor:
+    core-size: 4
+    max-size: 16
+    queue-capacity: 100
+    keep-alive-seconds: 60
+
+  vector-store:
+    type: biz
+
+weather:
+  api-key: ${application-real-password.weather.api-key}
+logging:
+  level:
+    com.agent.sw: debug

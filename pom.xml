@@ -11,6 +11,7 @@
     <groupId>com.agent</groupId>
     <artifactId>java-harness</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
     <name>Java Harness</name>
     <description>手搓智能体 基于 OpenAI 兼容协议自研 ReAct 循环</description>
     <url/>
@@ -20,6 +21,10 @@
     <developers>
         <developer/>
     </developers>
+    <modules>
+        <module>harness-core</module>
+        <module>harness-app</module>
+    </modules>
     <scm>
         <connection/>
         <developerConnection/>
@@ -165,18 +170,6 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
-                </configuration>
-            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
