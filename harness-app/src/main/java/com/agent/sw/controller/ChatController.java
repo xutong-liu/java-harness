@@ -4,7 +4,7 @@ import com.agent.sw.core.agent.AgentRunContext;
 import com.agent.sw.core.agent.AgentRunCoordinator;
 import com.agent.sw.core.events.AgentEvent;
 import com.agent.sw.core.events.AgentEvents;
-import com.agent.sw.service.ChatAssistantService;
+import com.agent.sw.agent.father.ChatAssistantAgent;
 import com.agent.sw.service.ChatHistoryService;
 import com.agent.sw.tools.terminal.TerminalSessionContext;
 import com.agent.sw.tools.terminal.PendingCommandRegistry;
@@ -30,15 +30,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RestController
 @Slf4j
 public class ChatController {
-    private final ChatAssistantService chatAssistantService;
+    private final ChatAssistantAgent chatAssistantAgent;
     private final AgentRunCoordinator coordinator;
     private final PendingCommandRegistry pendingCommandRegistry;
     private final ChatHistoryService history;
     private final Map<String, Object> running = new ConcurrentHashMap<>();
 
-    public ChatController(ChatAssistantService chatAssistantService, AgentRunCoordinator coordinator,
+    public ChatController(ChatAssistantAgent chatAssistantAgent, AgentRunCoordinator coordinator,
                           PendingCommandRegistry pendingCommandRegistry, ChatHistoryService history) {
-        this.chatAssistantService = chatAssistantService;
+        this.chatAssistantAgent = chatAssistantAgent;
         this.coordinator = coordinator;
         this.pendingCommandRegistry = pendingCommandRegistry;
         this.history = history;
@@ -102,7 +102,7 @@ public class ChatController {
             if (request.messages() != null) {
                 for (String message : request.messages()) {
                     history.append(sessionId, "user", message);
-                    coordinator.enqueuePending(chatAssistantService, sessionId, message);
+                    coordinator.enqueuePending(chatAssistantAgent, sessionId, message);
                 }
             }
             // 立即确认 SSE 响应，前端随后可继续提交插话。
@@ -133,7 +133,7 @@ public class ChatController {
             }
             for (String message : request.messages()) {
                 history.append(request.sessionId(), "user", message);
-                coordinator.enqueuePending(chatAssistantService, request.sessionId(), message);
+                coordinator.enqueuePending(chatAssistantAgent, request.sessionId(), message);
             }
         }
         return ResponseEntity.accepted()
@@ -158,7 +158,7 @@ public class ChatController {
                 })) {
             while (true) {
                 try (var ignored = TerminalSessionContext.bind("chat:" + sessionId)) {
-                    String answer = chatAssistantService.run(question, new AgentRunContext(sessionId, event -> {
+                    String answer = chatAssistantAgent.run(question, new AgentRunContext(sessionId, event -> {
                         if (!open.get()) return;
                         try {
                             emitter.send(SseEmitter.event().name(event.type()).data(event));
@@ -174,14 +174,14 @@ public class ChatController {
                 }
                 synchronized (lock) {
                     // 最后一轮读取之后收到的插话，接着作为下一次问题运行。
-                    List<String> pending = coordinator.drainPending(chatAssistantService, sessionId);
+                    List<String> pending = coordinator.drainPending(chatAssistantAgent, sessionId);
                     if (pending.isEmpty()) {
                         running.remove(sessionId, lock);
                         break;
                     }
                     question = pending.get(0);
                     for (int i = 1; i < pending.size(); i++) {
-                        coordinator.enqueuePending(chatAssistantService, sessionId, pending.get(i));
+                        coordinator.enqueuePending(chatAssistantAgent, sessionId, pending.get(i));
                     }
                 }
             }

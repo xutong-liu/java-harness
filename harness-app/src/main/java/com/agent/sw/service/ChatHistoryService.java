@@ -1,7 +1,8 @@
 package com.agent.sw.service;
 
+import com.agent.sw.agent.father.ChatAssistantAgent;
 import com.agent.sw.core.model.AgentMessage;
-import com.agent.sw.mapper.AgentMemoryMapper;
+import com.agent.sw.storage.sqlite.AgentMemoryMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +27,15 @@ public class ChatHistoryService {
     public record StoredMessage(long id, String role, String content) { }
     public record Conversation(String sessionId, boolean legacyHistory, List<StoredMessage> messages) { }
 
+
     @Transactional
     public List<SessionSummary> listSessions() {
         // 将旧数据库里仍然保留的记忆导入一次；已经被压缩的原文无法恢复。
         List<String> oldIds = jdbc.queryForList("""
                 SELECT substr(conv_key, length(?) + 1) FROM chat_memory
                 WHERE substr(conv_key, 1, length(?)) = ? GROUP BY conv_key ORDER BY max(rowid)
-                """, String.class, ChatAssistantService.MEMORY_KEY_PREFIX,
-                ChatAssistantService.MEMORY_KEY_PREFIX, ChatAssistantService.MEMORY_KEY_PREFIX);
+                """, String.class, ChatAssistantAgent.MEMORY_KEY_PREFIX,
+                ChatAssistantAgent.MEMORY_KEY_PREFIX, ChatAssistantAgent.MEMORY_KEY_PREFIX);
         oldIds.forEach(this::ensureSession);
         return jdbc.query("""
                 SELECT s.session_id, s.title, count(t.id), s.updated_at, s.legacy_history
@@ -47,7 +49,7 @@ public class ChatHistoryService {
     public Conversation getConversation(String sessionId) {
         if (jdbc.queryForObject("SELECT count(*) FROM chat_session WHERE session_id = ?",
                 Integer.class, sessionId) == 0) {
-            if (memoryMapper.selectAllHistory(ChatAssistantService.MEMORY_KEY_PREFIX + sessionId).isEmpty()) {
+            if (memoryMapper.selectAllHistory(ChatAssistantAgent.MEMORY_KEY_PREFIX + sessionId).isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "会话不存在");
             }
             ensureSession(sessionId);
@@ -77,15 +79,15 @@ public class ChatHistoryService {
     public void deleteSession(String sessionId) {
         jdbc.update("DELETE FROM chat_transcript WHERE session_id = ?", sessionId);
         jdbc.update("DELETE FROM chat_session WHERE session_id = ?", sessionId);
-        jdbc.update("DELETE FROM chat_memory WHERE conv_key = ?", ChatAssistantService.MEMORY_KEY_PREFIX + sessionId);
-        jdbc.update("DELETE FROM user_message WHERE conv_key = ?", ChatAssistantService.USER_MESSAGES_KEY_PREFIX + sessionId);
+        jdbc.update("DELETE FROM chat_memory WHERE conv_key = ?", ChatAssistantAgent.MEMORY_KEY_PREFIX + sessionId);
+        jdbc.update("DELETE FROM user_message WHERE conv_key = ?", ChatAssistantAgent.USER_MESSAGES_KEY_PREFIX + sessionId);
     }
 
     private void ensureSession(String sessionId) {
         int created = jdbc.update("INSERT OR IGNORE INTO chat_session(session_id, title) VALUES (?, '新会话')",
                 sessionId);
         if (created == 0) return;
-        List<AgentMessage> old = memoryMapper.selectAllHistory(ChatAssistantService.MEMORY_KEY_PREFIX + sessionId);
+        List<AgentMessage> old = memoryMapper.selectAllHistory(ChatAssistantAgent.MEMORY_KEY_PREFIX + sessionId);
         if (old.isEmpty()) return;
         for (AgentMessage message : old) {
             if (message.getContent() != null) {

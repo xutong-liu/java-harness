@@ -1,8 +1,8 @@
 package com.agent.sw;
 
-import com.agent.sw.config.RagConfig;
-import com.agent.sw.core.rag.keyword.LuceneKeywordIndex;
-import com.agent.sw.core.rag.vector.BizVectorStore;
+import com.agent.sw.rag.config.RagConfig;
+import com.agent.sw.rag.keyword.LuceneKeywordIndex;
+import com.agent.sw.rag.vector.BizVectorStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.document.Document;

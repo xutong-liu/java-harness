@@ -2,7 +2,7 @@ package com.agent.sw.controller;
 
 
 import com.agent.sw.core.agent.AgentRunContext;
-import com.agent.sw.service.TravelAgentService;
+import com.agent.sw.agent.son.TravelAgent;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -14,14 +14,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class TestController {
     @Autowired
-    private TravelAgentService  travelAgentService;
+    private TravelAgent  travelAgent;
     @Autowired
     private EmbeddingModel embeddingModel;
 
     @GetMapping("/api/test/agent")
     public String agent(@RequestParam String sessionId,
                         @RequestParam(defaultValue = "洛阳天气如何") String question) {
-        return travelAgentService.run(question, new AgentRunContext(sessionId, event -> {
+        return travelAgent.run(question, new AgentRunContext(sessionId, event -> {
             log.info("[事件] type={} session={} payload={}",
                     event.type(), event.sessionId(), event.payload());
         }));

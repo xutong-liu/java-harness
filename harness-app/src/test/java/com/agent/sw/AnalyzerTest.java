@@ -1,6 +1,6 @@
 package com.agent.sw;
 
-import com.agent.sw.core.rag.keyword.LuceneKeywordIndex;
+import com.agent.sw.rag.keyword.LuceneKeywordIndex;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,7 +1,7 @@
 package com.agent.sw.config;
 
 import com.agent.sw.core.agent.AgentRegistry;
-import com.agent.sw.service.TravelAgentService;
+import com.agent.sw.agent.son.TravelAgent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -20,14 +20,14 @@ public class AgentRegistrationConfig {
     @Bean
     public ApplicationRunner registerSubAgents(
             AgentRegistry agentRegistry,
-            TravelAgentService travelAgentService
+            TravelAgent travelAgent
     ){
         //返回一个任务，Spring Boot 项目启动时执行一次
         return args -> {
             agentRegistry.register(
                     "travelAgent",
                     "负责处理旅游相关任务，例如查询城市天气和推荐景点",
-                    travelAgentService
+                    travelAgent
             );
             log.info(
                     "[多Agent] 子 Agent 注册完成：{}",

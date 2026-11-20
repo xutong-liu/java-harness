@@ -3,7 +3,7 @@ package com.agent.sw;
 import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.controller.ChatController;
 import com.agent.sw.core.agent.AgentRunCoordinator;
-import com.agent.sw.service.ChatAssistantService;
+import com.agent.sw.agent.father.ChatAssistantAgent;
 import com.agent.sw.service.ChatHistoryService;
 import com.agent.sw.tools.io.WriteFileTool;
 import com.agent.sw.tools.terminal.ApprovalRequest;
@@ -131,7 +131,7 @@ class WriteFileApprovalTest {
 
     @Test
     void genericEndpointChecksSessionAndKeepsTerminalAlias() throws Exception {
-        var controller = new ChatController(mock(ChatAssistantService.class), mock(AgentRunCoordinator.class),
+        var controller = new ChatController(mock(ChatAssistantAgent.class), mock(AgentRunCoordinator.class),
                 approvals, mock(ChatHistoryService.class));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         ObjectMapper json = new ObjectMapper();

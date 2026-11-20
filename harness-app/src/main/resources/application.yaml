@@ -47,10 +47,11 @@ rag:
     overlap: 50
     min-chunk-size: 10
   load: false
-  source-files: []
+  source-files:
+    - "D:/knowledge/说明书.pdf"
 
 mybatis:
-  mapper-locations: classpath:mapper/*.xml
+  mapper-locations: "classpath*:mapper/*.xml"
   type-aliases-package: com.agent.sw.model
   configuration:
     map-underscore-to-camel-case: true
@@ -81,23 +82,23 @@ agent:
   # 模型配置；密钥通过环境变量提供。
   models:
     chat:
-      base-url: ${application-real-password.Deepseek.base-url}
-      model: ${application-real-password.Deepseek.model}
-      api-key: ${application-real-password.Deepseek.api-key}
+      base-url: ${application-real-password.chat.base-url}
+      model: ${application-real-password.chat.model}
+      api-key: ${application-real-password.chat.api-key}
       temperature: 0.3
       max-tokens: 32768
 
   #文本模型
     embedding:
-      base-url: http://127.0.0.1:1234
-      model: text-embedding-bge-m3
-      api-key: ${EMBED_API_KEY:lm-studio}
+      base-url: ${application-real-password.embedding.base-url}
+      model: ${application-real-password.embedding.model}
+      api-key: ${application-real-password.embedding.api-key}
 
     # 重排模型实际接入时再填写。
     rerank:
-      base-url: ${application-real-password.Qwen.base-url}
-      model: ${application-real-password.Qwen.model}
-      api-key: ${application-real-password.Qwen.api-key}
+      base-url: ${application-real-password.rerank.base-url}
+      model: ${application-real-password.rerank.model}
+      api-key: ${application-real-password.rerank.api-key}
 
 # React循环最大次数
   execution:

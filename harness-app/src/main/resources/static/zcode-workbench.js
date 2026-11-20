@@ -1,4 +1,4 @@
-import { renderMessageAvatar } from "/static/chat-avatar.js?v=1";
+import { renderMessageAvatar } from "./chat-avatar.js?v=1";
 
 (() => {
   "use strict";

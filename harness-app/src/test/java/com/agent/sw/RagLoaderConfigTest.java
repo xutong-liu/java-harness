@@ -1,7 +1,7 @@
 package com.agent.sw;
 
-import com.agent.sw.config.RagLoaderConfig;
-import com.agent.sw.service.RagKnowledgeService;
+import com.agent.sw.rag.config.RagLoaderConfig;
+import com.agent.sw.rag.ingest.RagKnowledgeService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.CommandLineRunner;

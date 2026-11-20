@@ -1,5 +1,5 @@
-import { createTextAnimator } from "/static/stream-text.js?v=1";
-import { createChatTransport } from "/static/chat-transport.js?v=send-2";
+import { createTextAnimator } from "./stream-text.js?v=1";
+import { createChatTransport } from "./chat-transport.js?v=send-2";
 
 const BATCH_DELAY_MS = 300;
 let nextMessage = 0;

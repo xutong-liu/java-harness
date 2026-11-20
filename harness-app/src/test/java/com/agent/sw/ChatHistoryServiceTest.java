@@ -5,8 +5,8 @@ import com.agent.sw.controller.ChatController;
 import com.agent.sw.core.agent.AgentRunContext;
 import com.agent.sw.core.agent.AgentRunCoordinator;
 import com.agent.sw.core.model.AgentMessage;
-import com.agent.sw.mapper.AgentMemoryMapper;
-import com.agent.sw.service.ChatAssistantService;
+import com.agent.sw.storage.sqlite.AgentMemoryMapper;
+import com.agent.sw.agent.father.ChatAssistantAgent;
 import com.agent.sw.service.ChatHistoryService;
 import com.agent.sw.tools.terminal.PendingCommandRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -70,7 +70,7 @@ class ChatHistoryServiceTest {
         history.append("first", "assistant", "第一段回答");
         history.append("second", "user", "另一个会话");
         jdbc.update("INSERT INTO chat_memory VALUES (?, 1, 'system', '压缩摘要')",
-                ChatAssistantService.MEMORY_KEY_PREFIX + "first");
+                ChatAssistantAgent.MEMORY_KEY_PREFIX + "first");
         jdbc.update("DELETE FROM chat_memory");
 
         assertEquals(2, history.getConversation("first").messages().size());
@@ -81,7 +81,7 @@ class ChatHistoryServiceTest {
 
     @Test
     void legacyImportIsIdempotentAndDoesNotIncludeOtherBusinesses() {
-        String key = ChatAssistantService.MEMORY_KEY_PREFIX + "legacy";
+        String key = ChatAssistantAgent.MEMORY_KEY_PREFIX + "legacy";
         jdbc.update("INSERT INTO chat_memory VALUES (?, 1, 'user', '旧问题')", key);
         jdbc.update("INSERT INTO chat_memory VALUES ('agent:other:session:x', 1, 'user', '其他业务')");
         when(memory.selectAllHistory(key)).thenReturn(List.of(AgentMessage.user("旧问题"), AgentMessage.assistant("旧回答")));
@@ -117,8 +117,8 @@ class ChatHistoryServiceTest {
     void deleteClearsFourTablesWithoutTouchingOtherSessionsOrBusinesses() {
         history.append("first", "user", "要删除的会话");
         history.append("second", "user", "保留的会话");
-        String memoryKey = ChatAssistantService.MEMORY_KEY_PREFIX + "first";
-        String queueKey = ChatAssistantService.USER_MESSAGES_KEY_PREFIX + "first";
+        String memoryKey = ChatAssistantAgent.MEMORY_KEY_PREFIX + "first";
+        String queueKey = ChatAssistantAgent.USER_MESSAGES_KEY_PREFIX + "first";
         jdbc.update("INSERT INTO chat_memory VALUES (?, 1, 'user', '旧记忆')", memoryKey);
         jdbc.update("INSERT INTO user_message VALUES (?, 1, '待处理消息')", queueKey);
         jdbc.update("INSERT INTO chat_memory VALUES ('agent:other:session:first', 1, 'user', '其他业务')");
@@ -143,7 +143,7 @@ class ChatHistoryServiceTest {
     @Test
     void deleteEndpointIsIdempotentAndHistoryReturnsNotFoundAfterwards() throws Exception {
         history.append("web-test", "user", "删除接口测试");
-        ChatController controller = new ChatController(mock(ChatAssistantService.class),
+        ChatController controller = new ChatController(mock(ChatAssistantAgent.class),
                 mock(AgentRunCoordinator.class), mock(PendingCommandRegistry.class), history);
         var mvc = MockMvcBuilders.standaloneSetup(controller, new ChatHistoryController(history)).build();
         mvc.perform(delete("/api/chat/sessions/web-test")).andExpect(status().isNoContent());
@@ -154,7 +154,7 @@ class ChatHistoryServiceTest {
 
     @Test
     void runningSessionCannotBeDeleted() throws Exception {
-        ChatAssistantService business = mock(ChatAssistantService.class);
+        ChatAssistantAgent business = mock(ChatAssistantAgent.class);
         AgentRunCoordinator coordinator = mock(AgentRunCoordinator.class);
         PendingCommandRegistry approvals = mock(PendingCommandRegistry.class);
         ChatHistoryService archive = mock(ChatHistoryService.class);

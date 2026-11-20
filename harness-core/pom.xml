@@ -11,9 +11,17 @@
 
     <artifactId>harness-core</artifactId>
 
-    <properties>
 
+    <dependencies>
+        
 
-    </properties>
+        <!-- MCP 协议客户端 SDK -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp</artifactId>
+            <version>0.17.2</version>
+
+        </dependency>
+    </dependencies>
 
 </project>

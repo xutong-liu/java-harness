@@ -19,11 +19,44 @@
     </properties>
 
     <dependencies>
+
         <dependency>
             <groupId>com.agent</groupId>
             <artifactId>harness-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+
+        <dependency>
+            <groupId>com.agent</groupId>
+            <artifactId>harness-integrations</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- 通过 SSH 在隔离测试虚拟机内执行终端命令。 -->
+        <dependency>
+            <groupId>com.github.mwiede</groupId>
+            <artifactId>jsch</artifactId>
+            <version>2.28.8</version>
+        </dependency>
+
+        <!-- OpenAI 兼容的 embedding 实现 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+        </dependency>
+
+        <!-- Milvus 向量存储 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-milvus-store</artifactId>
+        </dependency>
+
+        <!-- 向量存储抽象  -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
