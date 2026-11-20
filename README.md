@@ -270,27 +270,92 @@ public class TravelChatExample {
 
 ### MCP
 
-在 [mcp.yaml](harness-app/src/main/resources/mcp.yaml) 中填写服务的地址或启动命令，并将对应服务设置为 `enabled: true`。下面是启用一个已配置服务的 Agent 白名单写法。
+在 [mcp.yaml](harness-app/src/main/resources/mcp.yaml) 中填写服务地址或启动命令，并将对应服务设置为 `enabled: true`。下面这个 Agent 只授权 `learn` 服务。把代码保存为 `harness-app/src/main/java/com/agent/sw/agent/father/LearnMcpAgent.java`，即可在业务代码中注入 `LearnMcpAgent` 并调用 `run(question)`。
 
 ```java
-@Override
-protected List<String> allowedMcpServers() {
-    return List.of("learn");
+package com.agent.sw.agent.father;
+
+import com.agent.sw.core.agent.AbstractAgent;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+@Component
+public class LearnMcpAgent extends AbstractAgent {
+    @Override
+    public String agentName() {
+        return "文档查询助手";
+    }
+
+    @Override
+    protected String systemPrompt() {
+        return "使用可用的 MCP 工具查找官方文档，并在回答中附上来源。";
+    }
+
+    @Override
+    protected List<String> allowedMcpServers() {
+        return List.of("learn");
+    }
+
+    @Override
+    protected Map<String, Object> outputSchema() {
+        return null;
+    }
+
+    @Override
+    protected String parseResult(String raw) {
+        return raw;
+    }
+
+    @Override
+    protected boolean enableMemory() {
+        return false;
+    }
+
+    @Override
+    protected String compressExtraPrompt() {
+        return "";
+    }
+
+    @Override
+    protected String keyUserMessagesPrefix() {
+        return "agent:learn:pending:";
+    }
+
+    @Override
+    protected String keyMemoryPrefix() {
+        return "agent:learn:memory:";
+    }
 }
 ```
 
-`learn` 是 YAML 下的服务标识。工具由程序连接服务器后发现，提供给模型时使用 `mcp__<服务标识>__<工具名>`。只需要本地 Java 工具的 Agent 可以沿用默认的空 MCP 名单。
+`learn` 是 YAML 下的服务标识。程序连接后会发现该服务的工具，提供给模型时使用 `mcp__<服务标识>__<工具名>`。只使用本地 Java 工具的 Agent 可以沿用默认的空 MCP 名单。
 
 ### 子 Agent
 
-在 `agent/son` 下实现子 Agent，在 [AgentRegistrationConfig](harness-app/src/main/java/com/agent/sw/config/AgentRegistrationConfig.java) 注册 Spring Bean，给主 Agent 的工具白名单加入 `delegateTask`。内置旅行子 Agent 的注册方式如下。
+在 `agent/son` 下实现子 Agent，用 `@Component` 注册为 Spring Bean，再在 [AgentRegistrationConfig](harness-app/src/main/java/com/agent/sw/config/AgentRegistrationConfig.java) 中登记，给主 Agent 的工具白名单加入 `delegateTask`。下面是登记内置 `TravelAgent` 的最小配置类。新增子 Agent 时，在项目已有的配置类中添加对应的登记调用。
 
-```java
-agentRegistry.register(
-        "travelAgent",
-        "负责处理旅行咨询和行程规划",
-        travelAgent
-);
+```text
+package com.agent.sw.config;
+
+import com.agent.sw.agent.son.TravelAgent;
+import com.agent.sw.core.agent.AgentRegistry;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class AgentRegistrationConfig {
+    @Bean
+    public ApplicationRunner registerSubAgents(AgentRegistry agentRegistry, TravelAgent travelAgent) {
+        return args -> agentRegistry.register(
+                "travelAgent",
+                "负责处理旅行咨询和行程规划",
+                travelAgent
+        );
+    }
+}
 ```
 
 主 Agent 通过 `delegateTask(agentName, task)` 委派任务。`agentName` 是注册名，`task` 应包含任务目标、必要背景、约束和期望结果。当前实现同步等待子 Agent 返回，子 Agent 的输入是传过去的任务文本。新增子 Agent 时，也要更新 [CollaborationTool](harness-app/src/main/java/com/agent/sw/tools/agent/CollaborationTool.java) 中给模型看的可选 Agent 名称和职责。
