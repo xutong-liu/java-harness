@@ -1,6 +1,6 @@
 package com.agent.sw.service;
 
-import com.agent.sw.agent.father.ChatAssistantAgent;
+import com.agent.sw.agent.main.ChatAssistantAgent;
 import com.agent.sw.core.model.AgentMessage;
 import com.agent.sw.storage.sqlite.AgentMemoryMapper;
 import org.springframework.jdbc.core.JdbcTemplate;

@@ -129,7 +129,8 @@ public class TravelAgent extends AbstractAgent {
 
     @Override
     protected List<String> allowedTools() {
-        return List.of("getWeatherTool");
+        return List.of("getWeatherTool",
+                "getSpots");
     }
 
     @Override

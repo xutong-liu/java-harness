@@ -6,7 +6,7 @@ import com.agent.sw.core.agent.AgentRunContext;
 import com.agent.sw.core.agent.AgentRunCoordinator;
 import com.agent.sw.core.model.AgentMessage;
 import com.agent.sw.storage.sqlite.AgentMemoryMapper;
-import com.agent.sw.agent.father.ChatAssistantAgent;
+import com.agent.sw.agent.main.ChatAssistantAgent;
 import com.agent.sw.service.ChatHistoryService;
 import com.agent.sw.tools.terminal.PendingCommandRegistry;
 import org.junit.jupiter.api.AfterEach;

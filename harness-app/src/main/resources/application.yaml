@@ -112,7 +112,8 @@ agent:
   memory:
     retain-tokens: 2000
 # 开始压缩的token数阈值
-    compress-threshold: 300000
+
+    compress-threshold: 512000
 
   #并行工具线程池的配置
   tool-executor:

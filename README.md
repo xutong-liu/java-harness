@@ -115,7 +115,7 @@ public class GreetingTool {
 把下面代码保存为 `com/agent/sw/agent/father/GreetingAgent.java`。
 
 ```java
-package com.agent.sw.agent.father;
+package com.agent.sw.agent.main;
 
 import com.agent.sw.core.agent.AbstractAgent;
 import org.springframework.stereotype.Component;
@@ -181,7 +181,7 @@ public class GreetingAgent extends AbstractAgent {
 ```java
 package com.agent.sw.controller;
 
-import com.agent.sw.agent.father.GreetingAgent;
+import com.agent.sw.agent.main.GreetingAgent;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -222,7 +222,7 @@ curl.exe "http://localhost:8080/api/examples/greet?name=Alice"
 ```java
 package com.agent.sw.service;
 
-import com.agent.sw.agent.father.ChatAssistantAgent;
+import com.agent.sw.agent.main.ChatAssistantAgent;
 import com.agent.sw.core.agent.AgentRunContext;
 import org.springframework.stereotype.Service;
 
@@ -270,10 +270,10 @@ public class TravelChatExample {
 
 ### MCP
 
-在 [mcp.yaml](harness-app/src/main/resources/mcp.yaml) 中填写服务地址或启动命令，并将对应服务设置为 `enabled: true`。下面这个 Agent 只授权 `learn` 服务。把代码保存为 `harness-app/src/main/java/com/agent/sw/agent/father/LearnMcpAgent.java`，即可在业务代码中注入 `LearnMcpAgent` 并调用 `run(question)`。
+在 [mcp.yaml](harness-app/src/main/resources/mcp.yaml) 中填写服务地址或启动命令，并将对应服务设置为 `enabled: true`。下面这个 Agent 只授权 `learn` 服务。把代码保存为 `main`，即可在业务代码中注入 `LearnMcpAgent` 并调用 `run(question)`。
 
 ```java
-package com.agent.sw.agent.father;
+package com.agent.sw.agent.main;
 
 import com.agent.sw.core.agent.AbstractAgent;
 import org.springframework.stereotype.Component;
@@ -373,7 +373,7 @@ public class AgentRegistrationConfig {
 | 想修改的内容 | 修改位置 |
 | --- | --- |
 | 业务接口或业务逻辑 | 在 `harness-app` 的 `controller`、`service` 中编写应用代码 |
-| Agent 职责和提示词 | 在 [ChatAssistantAgent](harness-app/src/main/java/com/agent/sw/agent/father/ChatAssistantAgent.java) 或自己的 Agent 中修改 `systemPrompt()` |
+| Agent 职责和提示词 | 在 [ChatAssistantAgent](harness-app/src/main/java/com/agent/sw/agent/main/ChatAssistantAgent.java) 或自己的 Agent 中修改 `systemPrompt()` |
 | Agent 能用哪些工具 | 修改 `allowedTools()`、`allowedMcpServers()`，在 Spring Bean 上用 `@AgentTool` 声明新的本地工具 |
 | 切换聊天、向量或重排服务 | 配置 `chat`、`embedding`、`rerank` 各自的地址、模型名和密钥。默认配置汇总在 [application.yaml](harness-app/src/main/resources/application.yaml) |
 | 调整切分和检索 | 修改 `rag.splitter`、`rag.retrieval`。将已入库文档重新导入，可以应用新的切分或向量模型 |

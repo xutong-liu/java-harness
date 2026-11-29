@@ -37,7 +37,7 @@ public class LlmCompressor {
         * */
 
     public List<AgentMessage>compressMessages(List<AgentMessage> history, Consumer<AgentEvent> sink, String bizExtraPrompt, int maxTokenNumber,int retainTokens,
-                                              String systemPrompt, List<Map<String, Object>> tools, Map<String, Object> schema)
+                                              String systemPrompt, List<Map<String, Object>> tools, Map<String, Object> schema,String query)
 
     {
         if (history == null || history.isEmpty()) {
@@ -45,7 +45,7 @@ public class LlmCompressor {
         }
         //        计算该业务token固定数量
         int fixedOverhead = tokenCalculator.estimateFixedOverhead(systemPrompt, tools, schema);
-        int totalTokens = tokenCalculator.estimateHistoryCount(history) + fixedOverhead;
+        int totalTokens = tokenCalculator.estimateHistoryCount(history) + fixedOverhead+tokenCalculator.estimateOneCount(AgentMessage.user(query));;
         // 触发器：没超就不动
         if (totalTokens <= maxTokenNumber) {
             return history;

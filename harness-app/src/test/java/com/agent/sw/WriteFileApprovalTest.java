@@ -3,7 +3,7 @@ package com.agent.sw;
 import com.agent.sw.constant.GlobalConstant;
 import com.agent.sw.controller.ChatController;
 import com.agent.sw.core.agent.AgentRunCoordinator;
-import com.agent.sw.agent.father.ChatAssistantAgent;
+import com.agent.sw.agent.main.ChatAssistantAgent;
 import com.agent.sw.service.ChatHistoryService;
 import com.agent.sw.tools.io.WriteFileTool;
 import com.agent.sw.tools.terminal.ApprovalRequest;

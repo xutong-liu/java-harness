@@ -166,7 +166,8 @@ public class AgentRunCoordinator {
                                 business.retainTokens(),
                                 systemPrompt,
                                 tools,
-                                schema
+                                schema,
+                                question
                         );
 
                 //如果触发压缩，则把压缩后的替换原来的
