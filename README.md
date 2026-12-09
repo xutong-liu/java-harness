@@ -14,7 +14,7 @@ Java Harness 是一个基于 Java 21 和 Spring Boot 的智能体应用框架示
 
 ### 2. 配置模型
 
-在项目根目录新建 `config/application-real-password.yaml`。项目已启用 `real-password` 配置，Spring Boot 从项目根目录启动时会读取这个外部文件。下面以本地 OpenAI 兼容服务为例，把 `your-chat-model` 换成服务端展示的模型 ID。API Key 通过环境变量提供。
+在项目根目录新建 `harness-app/src/main/resources/application-real-password.yaml`。项目已启用 `real-password` 配置，Spring Boot 从项目根目录启动时会读取这个外部文件。下面以本地 OpenAI 兼容服务为例，把 `your-chat-model` 换成服务端展示的模型 ID。API Key 通过环境变量提供。
 
 ```yaml
 application-real-password:
